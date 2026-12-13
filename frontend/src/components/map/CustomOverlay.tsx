@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ControlPosition, IControl, MapInstance } from 'react-map-gl/maplibre';
 import { useControl } from 'react-map-gl/maplibre';
@@ -6,9 +7,9 @@ import { useControl } from 'react-map-gl/maplibre';
 class OverlayControl implements IControl {
   _map: MapInstance | null = null;
   _container: HTMLElement | null = null;
-  _redraw: (_: void) => void;
+  _redraw: () => void;
 
-  constructor(redraw: (_: void) => void) {
+  constructor(redraw: () => void) {
     this._redraw = redraw;
   }
 
