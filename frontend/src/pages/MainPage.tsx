@@ -20,16 +20,17 @@ import StatusCard from '../components/main/StatusCard';
 import TrackerList from '../components/main/TrackerList.tsx';
 import MainMap from '../components/map/MainMap';
 import {
+  useGetEventQuery,
   useGetNotificationsQuery,
   useGetOrganizationMembersQuery,
   useGetTeamsQuery,
   useGetTrackersQuery,
   useGetUserQuery,
-  useGetWeidesQuery,
 } from '../services/linker';
 import type { OrganizationMember, Team } from '../services/types.ts';
 import { Direction } from '../services/types.ts';
 import { trackersActions, useAppDispatch, useAppSelector } from '../store/index.ts';
+import { SafetyStatus, useSafetyStatus } from '../utils/safety.ts';
 
 export default function MainPage() {
   const theme = useTheme();
@@ -49,7 +50,7 @@ export default function MainPage() {
   const selectedId = useAppSelector((state) => state.trackers.selectedId);
   const showHistory = useAppSelector((state) => state.trackers.showHistory);
   const showMaybe = useAppSelector((state) => state.filter.showMaybe);
-  const showSlotweide = useAppSelector((state) => state.filter.showSlotweide);
+  const showSafe = useAppSelector((state) => state.filter.showSafe);
   const showBus = useAppSelector((state) => state.filter.showBus);
   const showMembers = useAppSelector((state) => state.filter.showMembers);
   const showRed = useAppSelector((state) => state.filter.showRed);
@@ -84,7 +85,8 @@ export default function MainPage() {
     pollingInterval: 5_000,
     skipPollingIfUnfocused: true,
   });
-  const { data: weides } = useGetWeidesQuery();
+  useGetEventQuery(undefined, { pollingInterval: 30_000, skipPollingIfUnfocused: true });
+  const safetyStatus = useSafetyStatus();
 
   // Toggle a persistent snackbar in sync with the user query's network error. The
   // snackbar system is the external store here, so the effect only touches it; the
@@ -174,11 +176,6 @@ export default function MainPage() {
     }
   }, [organizationMembers]);
 
-  const weideSlotweide = useMemo(
-    () => new Map(weides ? Object.values(weides.entities).map((w) => [w.name, w.slotweide]) : []),
-    [weides],
-  );
-
   const filteredTeams: Team[] = useMemo(() => {
     if (teamFuse && keyword) {
       return teamFuse.search(keyword).map((item) => item.item);
@@ -186,28 +183,23 @@ export default function MainPage() {
       return teams.ids
         .map((id) => teams.entities[id])
         .filter((team) => {
-          const loc = team.last_safety_location?.trim();
-          if (!loc) return true;
-          if (loc.toLowerCase() === 'bus') return showBus && showMaybe;
-          const isSlotweide = weideSlotweide.get(loc) === true;
-          return isSlotweide ? showSlotweide : showMaybe;
+          switch (safetyStatus(team.last_safety_location)) {
+            case SafetyStatus.UNSAFE:
+              return true;
+            case SafetyStatus.MAYBE:
+              return showMaybe;
+            case SafetyStatus.BUS:
+              return showBus;
+            case SafetyStatus.SAFE:
+              return showSafe;
+          }
         })
         .filter((team) => showRed || team.direction !== Direction.RED)
         .filter((team) => showBlue || team.direction !== Direction.BLUE);
     } else {
       return [];
     }
-  }, [
-    teamFuse,
-    keyword,
-    teams,
-    weideSlotweide,
-    showMaybe,
-    showSlotweide,
-    showBus,
-    showRed,
-    showBlue,
-  ]);
+  }, [teamFuse, keyword, teams, safetyStatus, showMaybe, showSafe, showBus, showRed, showBlue]);
 
   const filteredMembers = useMemo(() => {
     if (!showMembers) {

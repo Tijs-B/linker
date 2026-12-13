@@ -1,0 +1,10 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  {% if perms.config.change_setting %}
+    <li>
+      <a href="{% url 'admin:config_setting_start_day' %}" class="button">Nieuwe dag starten</a>
+    </li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

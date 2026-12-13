@@ -10,6 +10,7 @@ import type {
   CheckpointLog,
   ContactPerson,
   CreatePhoneGpsPosition,
+  EventState,
   Fiche,
   ForbiddenArea,
   LoginUser,
@@ -157,6 +158,9 @@ export const linkerApi = createApi({
     }),
     getUser: build.query<User, void>({
       query: () => '/user/',
+    }),
+    getEvent: build.query<EventState, void>({
+      query: () => '/event/',
     }),
     getNotifications: build.query<Notification[], void>({
       query: () => '/notifications/',
@@ -341,6 +345,7 @@ export const {
   useGetForbiddenAreasQuery,
   useGetUserQuery,
   useGetNotificationsQuery,
+  useGetEventQuery,
   useLoginUserMutation,
   useLoginWithTokenMutation,
   useLogoutUserMutation,

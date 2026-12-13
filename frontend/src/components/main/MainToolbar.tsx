@@ -51,7 +51,7 @@ export default function MainToolbar({
   const theme = useTheme();
 
   const showMaybe = useAppSelector((state) => state.filter.showMaybe);
-  const showSlotweide = useAppSelector((state) => state.filter.showSlotweide);
+  const showSafe = useAppSelector((state) => state.filter.showSafe);
   const showBus = useAppSelector((state) => state.filter.showBus);
   const showMembers = useAppSelector((state) => state.filter.showMembers);
   const showRed = useAppSelector((state) => state.filter.showRed);
@@ -115,9 +115,9 @@ export default function MainToolbar({
           <ListItemIcon>{showMaybe && <CheckIcon />}</ListItemIcon>
           Toon maybe teams
         </MenuItem>
-        <MenuItem onClick={() => dispatch(filterActions.toggleShowSlotweide())}>
-          <ListItemIcon>{showSlotweide && <CheckIcon />}</ListItemIcon>
-          Toon slotweide teams
+        <MenuItem onClick={() => dispatch(filterActions.toggleShowSafe())}>
+          <ListItemIcon>{showSafe && <CheckIcon />}</ListItemIcon>
+          Toon safe teams
         </MenuItem>
         <MenuItem onClick={() => dispatch(filterActions.toggleShowBus())}>
           <ListItemIcon>{showBus && <CheckIcon />}</ListItemIcon>

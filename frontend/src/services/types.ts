@@ -22,6 +22,11 @@ export enum PositionSource {
   PHONE_GPS = 'phone_gps',
 }
 
+export enum EventDay {
+  SATURDAY = 'saturday',
+  SUNDAY = 'sunday',
+}
+
 export enum NotificationType {
   TRACKER_OFFLINE = 'tracker_offline',
   TRACKER_FAR_AWAY = 'tracker_far_away',
@@ -210,6 +215,10 @@ export interface User {
   username: string | null;
   permissions: string[];
   is_staff: boolean;
+}
+
+export interface EventState {
+  day: EventDay;
 }
 
 export interface Notification {

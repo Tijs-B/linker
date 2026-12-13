@@ -18,6 +18,7 @@ import {
 import type { OrganizationMember, Team } from '../../services/types.ts';
 import { trackersActions, useAppDispatch } from '../../store';
 import { getPositionDescription } from '../../utils/data';
+import { SafetyStatus, useSafetyStatus } from '../../utils/safety.ts';
 import PersonAvatar from '../PersonAvatar';
 
 type TrackerRowDataItem = (OrganizationMember | Team) & {
@@ -29,7 +30,7 @@ type TrackerRowDataItem = (OrganizationMember | Team) & {
 interface TrackerRowProps {
   items: TrackerRowDataItem[];
   onItemClick: (item: Team | OrganizationMember) => void;
-  weideSlotweide: Map<string, boolean>;
+  safetyStatus: (location: string | null) => SafetyStatus;
 }
 
 const TrackerRow = ({
@@ -37,7 +38,7 @@ const TrackerRow = ({
   index,
   style,
   onItemClick,
-  weideSlotweide,
+  safetyStatus,
 }: RowComponentProps<TrackerRowProps>) => {
   const item = items[index];
   const dispatch = useAppDispatch();
@@ -54,22 +55,24 @@ const TrackerRow = ({
 
   const safeChip = useMemo(() => {
     const item = items[index];
-    if (!('last_safety_location' in item) || !item.last_safety_location) {
+    if (!('last_safety_location' in item)) {
       return null;
     }
-    if (item.last_safety_location.trim().toLowerCase() === 'bus') {
-      return <Chip color="warning" variant="outlined" icon={<DirectionsBusIcon />} label="Bus" />;
+    switch (safetyStatus(item.last_safety_location)) {
+      case SafetyStatus.UNSAFE:
+        return null;
+      case SafetyStatus.BUS:
+        return <Chip color="warning" variant="outlined" icon={<DirectionsBusIcon />} label="Bus" />;
+      case SafetyStatus.SAFE:
+        return (
+          <Chip color="primary" variant="filled" label={`Safe op ${item.last_safety_location}`} />
+        );
+      case SafetyStatus.MAYBE:
+        return (
+          <Chip color="warning" variant="filled" label={`Maybe op ${item.last_safety_location}`} />
+        );
     }
-    const slotweide = weideSlotweide.get(item.last_safety_location.trim());
-    if (slotweide === true) {
-      return (
-        <Chip color="primary" variant="filled" label={`Safe op ${item.last_safety_location}`} />
-      );
-    }
-    return (
-      <Chip color="warning" variant="filled" label={`Maybe op ${item.last_safety_location}`} />
-    );
-  }, [items, index, weideSlotweide]);
+  }, [items, index, safetyStatus]);
 
   const offlineIcon = useMemo(() => {
     const item = items[index];
@@ -159,17 +162,14 @@ export default function TrackerList({ members, teams, onItemClick }: TrackerList
     });
   }, [user, teams, members, fiches, tochten, weides, basis, forbiddenAreas, trackers]);
 
-  const weideSlotweide = useMemo(
-    () => new Map(weides ? Object.values(weides.entities).map((w) => [w.name, w.slotweide]) : []),
-    [weides],
-  );
+  const safetyStatus = useSafetyStatus();
 
   return (
     <List
       rowCount={items.length}
       rowComponent={TrackerRow}
       rowHeight={60}
-      rowProps={{ items, onItemClick, weideSlotweide }}
+      rowProps={{ items, onItemClick, safetyStatus }}
     />
   );
 }

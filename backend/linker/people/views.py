@@ -4,7 +4,7 @@ from typing import Any
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import Permission, User
 from django.contrib.gis.measure import D
-from django.db.models import Prefetch, Q
+from django.db.models import Prefetch
 from django.db.models.query import QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views import View
@@ -14,6 +14,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer, Serializer
 
+from linker.config.event import get_event_day
 from linker.map.models import Tocht
 from linker.tracing.constants import GEBIED_MAX_DISTANCE
 from linker.trackers.models import Position
@@ -86,7 +87,7 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
         )
 
         if not self.request.user.has_perm('people.view_all_teams'):
-            queryset = queryset.filter(Q(last_safety_location='') | Q(last_safety_location__isnull=True))
+            queryset = queryset.filter_not_safe(get_event_day())
 
         return queryset
 

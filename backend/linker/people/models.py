@@ -4,9 +4,10 @@ from typing import Self
 from django.contrib.auth.models import User
 from django.contrib.gis.measure import D
 from django.db import connection, models
-from django.db.models import OuterRef, Subquery
+from django.db.models import OuterRef, Q, Subquery
 from enumfields import EnumField
 
+from linker.config.constants import EventDay
 from linker.map.models import Basis, Fiche, ForbiddenArea, Tocht, Weide
 from linker.people.constants import Direction, MemberType
 from linker.tracing.constants import FICHE_MAX_DISTANCE, GEBIED_MAX_DISTANCE, TOCHT_MAX_DISTANCE, WEIDE_MAX_DISTANCE
@@ -152,6 +153,14 @@ class TeamQuerySet(LocationQuerySet['Team']):
                 .values('created_by__username')[:1]
             ),
         )
+
+    def filter_not_safe(self, day: EventDay) -> Self:
+        # On sunday a team on a weide is only "maybe" safe:
+        # it is safe once it checks in on the slotweide.
+        not_safe = Q(last_safety_location='') | Q(last_safety_location__isnull=True)
+        if day == EventDay.SUNDAY:
+            not_safe |= ~Q(last_safety_location__in=Weide.objects.filter(slotweide=True).values('name'))
+        return self.filter(not_safe)
 
 
 class Team(models.Model):

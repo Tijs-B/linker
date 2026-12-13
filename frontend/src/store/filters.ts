@@ -3,7 +3,7 @@ import { createSlice } from '@reduxjs/toolkit';
 interface FilterState {
   showMembers: boolean;
   showMaybe: boolean;
-  showSlotweide: boolean;
+  showSafe: boolean;
   showBus: boolean;
   showRed: boolean;
   showBlue: boolean;
@@ -12,7 +12,7 @@ interface FilterState {
 const initialState: FilterState = {
   showMembers: true,
   showMaybe: true,
-  showSlotweide: true,
+  showSafe: true,
   showBus: true,
   showRed: true,
   showBlue: true,
@@ -28,8 +28,8 @@ const { reducer, actions } = createSlice({
     toggleShowMaybe: (state) => {
       state.showMaybe = !state.showMaybe;
     },
-    toggleShowSlotweide: (state) => {
-      state.showSlotweide = !state.showSlotweide;
+    toggleShowSafe: (state) => {
+      state.showSafe = !state.showSafe;
     },
     toggleShowBus: (state) => {
       state.showBus = !state.showBus;

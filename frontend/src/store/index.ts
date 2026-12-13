@@ -97,7 +97,7 @@ export const selectFilterActive = createSelector([(state: RootState) => state.fi
   return (
     !filter.showMembers ||
     !filter.showMaybe ||
-    !filter.showSlotweide ||
+    !filter.showSafe ||
     !filter.showBus ||
     !filter.showRed ||
     !filter.showBlue

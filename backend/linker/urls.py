@@ -5,6 +5,7 @@ from django.urls import include, path
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import routers
 
+from linker.config.views import EventView
 from linker.map.views import (
     BasisViewSet,
     FicheViewSet,
@@ -51,6 +52,7 @@ router.register('positions', PositionViewSet)
 urlpatterns = [
     path('api/', include(router.urls)),
     path('api/stats/', StatsView.as_view()),
+    path('api/event/', EventView.as_view()),
     path('api/heatmap/tiles/<int:z>/<int:x>/<int:y>.pbf', HeatmapTileView.as_view()),
     path('api/phone-gps/', PhoneGpsPositionView.as_view()),
     path('api/login/', csrf_exempt(LoginView.as_view())),
