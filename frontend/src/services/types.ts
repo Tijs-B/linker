@@ -94,6 +94,7 @@ export interface Team {
   last_safety_location: string;
   last_safety_location_updated_at: string | null;
   last_safety_location_updated_by: string | null;
+  nb_members: number;
   code: string;
   fiche: number | null;
   weide: number | null;

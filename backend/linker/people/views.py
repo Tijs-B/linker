@@ -4,7 +4,7 @@ from typing import Any
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import Permission, User
 from django.contrib.gis.measure import D
-from django.db.models import Prefetch
+from django.db.models import Count, Prefetch
 from django.db.models.query import QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views import View
@@ -83,6 +83,7 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
             .with_last_location()
             .with_last_position_timestamp()
             .with_last_position_source()
+            .annotate(nb_members=Count('contact_persons', distinct=True))
             .order_by('number')
         )
 
