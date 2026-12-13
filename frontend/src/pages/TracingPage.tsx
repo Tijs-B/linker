@@ -34,6 +34,7 @@ import {
   useGetUserQuery,
   useGetWeidesQuery,
 } from '../services/linker.ts';
+import { useTeamEtas } from '../utils/eta.ts';
 import { useWeideOccupancy } from '../utils/weides.ts';
 
 export default function TracingPage() {
@@ -50,6 +51,7 @@ export default function TracingPage() {
   const { data: trackers } = useGetTrackersQuery();
   const { data: user } = useGetUserQuery();
   const occupancy = useWeideOccupancy();
+  const etas = useTeamEtas();
 
   const [showFull, setShowFull] = useState(false);
   const [currentTab, setCurrentTab] = useState('tochten');
@@ -99,7 +101,7 @@ export default function TracingPage() {
         {currentTab === 'weides' && (
           <Box>
             <h2>Weides</h2>
-            {occupancy && <WeideOccupancyTable occupancy={occupancy} />}
+            {occupancy && <WeideOccupancyTable occupancy={occupancy} etas={etas} />}
             {tochten && weides && stats && (
               <WeideGraph tochten={tochten} weides={weides} stats={stats} showFull={showFull} />
             )}

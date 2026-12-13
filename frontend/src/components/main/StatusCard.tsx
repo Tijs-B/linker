@@ -10,6 +10,7 @@ import EditLocationAltIcon from '@mui/icons-material/EditLocationAlt';
 import HistoryIcon from '@mui/icons-material/History';
 import InfoIcon from '@mui/icons-material/Info';
 import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
+import RunningWithErrorsIcon from '@mui/icons-material/RunningWithErrors';
 import StarIcon from '@mui/icons-material/Star';
 import {
   Alert,
@@ -53,6 +54,7 @@ import {
   useManualPositionCallMinutes,
 } from '../../utils/callReminder.ts';
 import { getLastCheckpointLog, getNavigationUrl } from '../../utils/data';
+import { useTeamEtas } from '../../utils/eta.ts';
 import {
   formatDateTimeLong,
   formatDateTimeShorter,
@@ -83,6 +85,7 @@ function TeamRows({ team }: { team: Team }) {
   const teamStats = stats && stats.teams[team.id];
   const canViewStats = Boolean(user && user.permissions.includes('view_stats'));
   const canViewTeamDetails = Boolean(user && user.permissions.includes('view_team_details'));
+  const teamEta = useTeamEtas()?.[team.id];
 
   return (
     <>
@@ -110,6 +113,23 @@ function TeamRows({ team }: { team: Team }) {
               {teamStats && teamStats.avgPartialTochtDeviation
                 ? secondsToHoursMinutes(teamStats.avgPartialTochtDeviation)
                 : '-'}
+            </Typography>
+          </TableCell>
+        </TableRow>
+      )}
+      {teamEta && (
+        <TableRow>
+          <TableCell css={cell}>
+            <Typography variant="body2">Verwacht op {teamEta.weide.name}</Typography>
+          </TableCell>
+          <TableCell css={cell}>
+            <Typography
+              variant="body2"
+              color={teamEta.late ? 'warning' : 'textSecondary'}
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+            >
+              {teamEta.late && <RunningWithErrorsIcon fontSize="small" />}
+              {teamEta.eta.tz('Europe/Brussels').format('HH:mm')}
             </Typography>
           </TableCell>
         </TableRow>

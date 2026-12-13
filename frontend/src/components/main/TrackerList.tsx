@@ -4,6 +4,7 @@ import { type RowComponentProps } from 'react-window';
 
 import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
 import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
+import RunningWithErrorsIcon from '@mui/icons-material/RunningWithErrors';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
 import {
   Badge,
@@ -31,6 +32,7 @@ import {
   getManualPositionCallText,
 } from '../../utils/callReminder.ts';
 import { getPositionDescription } from '../../utils/data';
+import { type TeamEta, WEIDE_DEADLINE_HOUR, useTeamEtas } from '../../utils/eta.ts';
 import { SafetyStatus, useSafetyStatus } from '../../utils/safety.ts';
 import { useNow } from '../../utils/time.ts';
 import PersonAvatar from '../PersonAvatar';
@@ -46,6 +48,7 @@ interface TrackerRowProps {
   items: TrackerRowDataItem[];
   onItemClick: (item: Team | OrganizationMember) => void;
   safetyStatus: (location: string | null) => SafetyStatus;
+  etas: Record<number, TeamEta> | undefined;
 }
 
 const TrackerRow = ({
@@ -54,8 +57,10 @@ const TrackerRow = ({
   style,
   onItemClick,
   safetyStatus,
+  etas,
 }: RowComponentProps<TrackerRowProps>) => {
   const item = items[index];
+  const eta = 'member_type' in item ? undefined : etas?.[item.id];
   const dispatch = useAppDispatch();
 
   const onClick = useCallback(() => {
@@ -127,6 +132,14 @@ const TrackerRow = ({
             }}
           />
           {callIcon}
+          {eta?.late && (
+            <RunningWithErrorsIcon
+              fontSize="small"
+              color="warning"
+              titleAccess={`Verwacht op ${eta.weide.name} na ${WEIDE_DEADLINE_HOUR}:00`}
+              sx={{ mr: 1 }}
+            />
+          )}
           {offlineIcon}
           {safeChip}
         </ListItemButton>
@@ -214,12 +227,14 @@ export default function TrackerList({ members, teams, onItemClick }: TrackerList
     now,
   ]);
 
+  const etas = useTeamEtas();
+
   return (
     <List
       rowCount={items.length}
       rowComponent={TrackerRow}
       rowHeight={60}
-      rowProps={{ items, onItemClick, safetyStatus }}
+      rowProps={{ items, onItemClick, safetyStatus, etas }}
     />
   );
 }
