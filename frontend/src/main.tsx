@@ -19,6 +19,7 @@ import utc from 'dayjs/plugin/utc';
 import { SnackbarProvider } from 'notistack';
 
 import Navigation from './Navigation';
+import OfflineSync from './components/OfflineSync.tsx';
 import RegisterServiceWorker from './components/RegisterServiceWorker.tsx';
 import { notifications } from './config';
 import { store } from './store';
@@ -48,6 +49,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             </BrowserRouter>
           </MapProvider>
           <RegisterServiceWorker />
+          <OfflineSync />
         </SnackbarProvider>
       </AppThemeProvider>
     </Provider>

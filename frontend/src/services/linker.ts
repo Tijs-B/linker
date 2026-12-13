@@ -5,6 +5,13 @@ import { feature, featureCollection } from '@turf/helpers';
 import type { FeatureCollection, LineString, Point } from 'geojson';
 
 import { getCookie } from '../utils/cookie';
+import {
+  isQueuedError,
+  safetyLocationPatch,
+  withOfflineQueue,
+  withQueuedSafetyLocations,
+} from './offline';
+import { BUS_LOCATION } from './types';
 import type {
   Award,
   Basis,
@@ -46,18 +53,20 @@ const pickupPointAdapter = createEntityAdapter<PickupPoint>();
 
 export const linkerApi = createApi({
   reducerPath: 'linkerApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/',
-    prepareHeaders: (headers, { type }) => {
-      if (type === 'mutation') {
-        const csrf = getCookie('csrftoken');
-        if (csrf) {
-          headers.set('X-CSRFToken', csrf);
+  baseQuery: withOfflineQueue(
+    fetchBaseQuery({
+      baseUrl: '/api/',
+      prepareHeaders: (headers, { type }) => {
+        if (type === 'mutation') {
+          const csrf = getCookie('csrftoken');
+          if (csrf) {
+            headers.set('X-CSRFToken', csrf);
+          }
         }
-      }
-      return headers;
-    },
-  }),
+        return headers;
+      },
+    }),
+  ),
   refetchOnFocus: true,
   refetchOnReconnect: true,
   refetchOnMountOrArgChange: 30,
@@ -81,7 +90,10 @@ export const linkerApi = createApi({
     getTeams: build.query<EntityState<Team, number>, void>({
       query: () => '/teams/',
       transformResponse(response: Team[]) {
-        return teamAdapter.addMany(teamAdapter.getInitialState(), response);
+        return teamAdapter.addMany(
+          teamAdapter.getInitialState(),
+          withQueuedSafetyLocations(response),
+        );
       },
       providesTags: ['Team'],
     }),
@@ -343,20 +355,61 @@ export const linkerApi = createApi({
       }),
       invalidatesTags: ['Team'],
     }),
-    updateTeam: build.mutation<Team, Partial<Team> & Pick<Team, 'id'>>({
+    updateTeam: build.mutation<
+      Team,
+      Partial<Team> & Pick<Team, 'id'> & { last_safety_location_at?: string }
+    >({
       query: (team) => ({
         url: `/teams/${team.id}/`,
         method: 'PATCH',
         body: team,
       }),
       invalidatesTags: ['Team'],
+      onQueryStarted(team, { dispatch, queryFulfilled }) {
+        if (team.last_safety_location === undefined) {
+          return;
+        }
+        const patch = safetyLocationPatch(
+          team.last_safety_location,
+          team.last_safety_location_at ?? new Date().toISOString(),
+        );
+        const patchResult = dispatch(
+          linkerApi.util.updateQueryData('getTeams', undefined, (draft) => {
+            const entity = draft.entities[team.id];
+            if (entity) {
+              Object.assign(entity, patch);
+            }
+          }),
+        );
+        queryFulfilled.catch(({ error }) => {
+          if (!isQueuedError(error)) {
+            patchResult.undo();
+          }
+        });
+      },
     }),
-    boardBus: build.mutation<void, number>({
-      query: (id) => ({
+    boardBus: build.mutation<void, { id: number; last_safety_location_at: string }>({
+      query: ({ id, last_safety_location_at }) => ({
         url: `/teams/${id}/board-bus/`,
         method: 'POST',
+        body: { last_safety_location_at },
       }),
-      invalidatesTags: (_result, _error, id) => ['Team', { type: 'Team', id: `safety-${id}` }],
+      invalidatesTags: (_result, _error, { id }) => ['Team', { type: 'Team', id: `safety-${id}` }],
+      onQueryStarted({ id, last_safety_location_at }, { dispatch, queryFulfilled }) {
+        const patchResult = dispatch(
+          linkerApi.util.updateQueryData('getTeams', undefined, (draft) => {
+            const entity = draft.entities[id];
+            if (entity) {
+              Object.assign(entity, safetyLocationPatch(BUS_LOCATION, last_safety_location_at));
+            }
+          }),
+        );
+        queryFulfilled.catch(({ error }) => {
+          if (!isQueuedError(error)) {
+            patchResult.undo();
+          }
+        });
+      },
     }),
     unboardBus: build.mutation<void, number>({
       query: (id) => ({

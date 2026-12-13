@@ -9,6 +9,7 @@ import {
   useGetTeamsQuery,
   useUnboardBusMutation,
 } from '../../services/linker.ts';
+import { isQueuedError } from '../../services/offline.ts';
 import type { Team } from '../../services/types.ts';
 import { SafetyStatus, useSafetyStatus } from '../../utils/safety.ts';
 import PersonAvatar from '../PersonAvatar.tsx';
@@ -21,15 +22,21 @@ function TeamRow({ team, onBus }: { team: Team; onBus: boolean }) {
   const [unboardBus, { isLoading: isUnboarding }] = useUnboardBusMutation();
 
   const onBoard = () =>
-    boardBus(team.id)
+    boardBus({ id: team.id, last_safety_location_at: new Date().toISOString() })
       .unwrap()
-      .catch(() => enqueueSnackbar(`${team.code} op de bus zetten mislukt`, { variant: 'error' }));
+      .catch((error) => {
+        if (!isQueuedError(error)) {
+          enqueueSnackbar(`${team.code} op de bus zetten mislukt`, { variant: 'error' });
+        }
+      });
   const onUndo = () =>
     unboardBus(team.id)
       .unwrap()
-      .catch(() =>
-        enqueueSnackbar(`Ongedaan maken voor ${team.code} mislukt`, { variant: 'error' }),
-      );
+      .catch((error) => {
+        if (!isQueuedError(error)) {
+          enqueueSnackbar(`Ongedaan maken voor ${team.code} mislukt`, { variant: 'error' });
+        }
+      });
 
   return (
     <Stack

@@ -6,6 +6,7 @@ from django.contrib.gis.db import models
 from django.contrib.gis.measure import D
 from django.db import connection
 from django.db.models import OuterRef, Q, Subquery
+from django.utils import timezone
 from enumfields import EnumField
 
 from linker.config.constants import EventDay
@@ -223,7 +224,7 @@ class Team(models.Model):
 
 class TeamSafetyLog(models.Model):
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name='team_safety_logs')
-    created = models.DateTimeField(auto_now_add=True)
+    created = models.DateTimeField(default=timezone.now)
     created_by = models.ForeignKey(User, blank=True, null=True, on_delete=models.SET_NULL)
     location = models.CharField(max_length=100, blank=True)
 

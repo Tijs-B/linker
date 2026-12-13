@@ -22,6 +22,8 @@ export enum PositionSource {
   PHONE_GPS = 'phone_gps',
 }
 
+export const BUS_LOCATION = 'Bus';
+
 export enum EventDay {
   SATURDAY = 'saturday',
   SUNDAY = 'sunday',

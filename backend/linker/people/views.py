@@ -27,6 +27,7 @@ from .models import ContactPerson, LoginToken, OrganizationMember, Team, TeamNot
 from .permissions import CanBoardBus, CanManageTrackerPage
 from .serializers import (
     BasicTeamSerializer,
+    BoardBusSerializer,
     ContactPersonSerializer,
     OrganizationMemberSerializer,
     TeamNoteSerializer,
@@ -99,6 +100,7 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
 
     def perform_update(self, serializer: BaseSerializer[Team]) -> None:
         location = serializer.validated_data.pop('last_safety_location', None)
+        location_at = serializer.validated_data.pop('last_safety_location_at', None)
         assert serializer.instance is not None
         extra = {}
         if 'pickup_point' in serializer.validated_data:
@@ -109,7 +111,7 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
         if location is not None:
             user = self.request.user
             assert isinstance(user, User)
-            team.team_safety_logs.create(created_by=user, location=location)
+            team.team_safety_logs.create(created_by=user, location=location, created=location_at or now())
 
     @action(detail=True, methods=['get'], permission_classes=(IsAuthenticated, CanViewPositions))
     def track(self, request: HttpRequest, pk: int | None = None) -> HttpResponse:
@@ -131,9 +133,15 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
 
     @action(detail=True, methods=['post'], url_path='board-bus', permission_classes=(IsAuthenticated, CanBoardBus))
     def board_bus(self, request: Request, pk: int | None = None) -> Response:
+        serializer = BoardBusSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         user = request.user
         assert isinstance(user, User)
-        self.get_object().team_safety_logs.create(created_by=user, location=BUS_LOCATION)
+        self.get_object().team_safety_logs.create(
+            created_by=user,
+            location=BUS_LOCATION,
+            created=serializer.validated_data.get('last_safety_location_at') or now(),
+        )
         return Response(status=204)
 
     @action(detail=True, methods=['post'], url_path='unboard-bus', permission_classes=(IsAuthenticated, CanBoardBus))

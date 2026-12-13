@@ -26,6 +26,7 @@ import { css } from '@emotion/react';
 
 import { useGetNotificationsQuery, useGetUserQuery } from '../../services/linker.ts';
 import { filterActions, selectFilterActive, useAppDispatch, useAppSelector } from '../../store';
+import OfflineQueueButton from './OfflineQueueButton.tsx';
 
 interface MainToolbarProps {
   keyword: string;
@@ -155,6 +156,7 @@ export default function MainToolbar({
         }
         fullWidth
       />
+      <OfflineQueueButton />
       {canViewNotifications && (
         <IconButton edge="end" onClick={onOpenNotifications}>
           <Badge badgeContent={nbUnreadNotifications} color="primary">

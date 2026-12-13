@@ -48,7 +48,11 @@ export default function SafeSelector({ team }: SafeSelectorProps) {
   const onChange = useCallback(
     (_e: SyntheticEvent, value: string | null) => {
       const safeWeide = !value || value === 'Unsafe' ? '' : value;
-      updateTeam({ id: team.id, last_safety_location: safeWeide });
+      updateTeam({
+        id: team.id,
+        last_safety_location: safeWeide,
+        last_safety_location_at: new Date().toISOString(),
+      });
 
       if (weides && safeWeide) {
         const weide = weides.ids.map((id) => weides.entities[id]).find((w) => w.name === value);

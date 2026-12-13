@@ -87,7 +87,28 @@ class TeamTrackerPageSerializer(serializers.ModelSerializer[Team]):
         fields = ['destination', 'destination_message', 'location_sharing_enabled']
 
 
-class BasicTeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serializers.ModelSerializer[Team]):  # type: ignore[misc]
+class SafetyLocationAtSerializerMixin(metaclass=serializers.SerializerMetaclass):
+    # Offline changes are replayed later; the log keeps the time the user made the change.
+    last_safety_location_at = serializers.DateTimeField(write_only=True, required=False)
+
+    def validate_last_safety_location_at(self, value: datetime) -> datetime:
+        if value > now() + timedelta(minutes=1):
+            raise serializers.ValidationError('Tijdstip ligt in de toekomst.')
+        if value < now() - timedelta(hours=24):
+            raise serializers.ValidationError('Tijdstip ligt meer dan 24 uur in het verleden.')
+        return value
+
+
+class BoardBusSerializer(SafetyLocationAtSerializerMixin, serializers.Serializer[None]):
+    pass
+
+
+class BasicTeamSerializer(
+    SafetyLocationAtSerializerMixin,
+    LocationSerializerMixin,
+    EnumSupportSerializerMixin,  # type: ignore[misc]
+    serializers.ModelSerializer[Team],
+):
     name = serializers.SerializerMethodField('return_empty')
     chiro = serializers.SerializerMethodField('return_empty')
     code = serializers.SerializerMethodField('return_empty')
@@ -123,6 +144,7 @@ class BasicTeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, s
             'last_safety_location',
             'last_safety_location_updated_at',
             'last_safety_location_updated_by',
+            'last_safety_location_at',
             'code',
             'fiche',
             'weide',
@@ -144,7 +166,12 @@ class BasicTeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, s
         read_only_fields = ['pickup_assigned_at']
 
 
-class TeamWithNumberSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serializers.ModelSerializer[Team]):  # type: ignore[misc]
+class TeamWithNumberSerializer(
+    SafetyLocationAtSerializerMixin,
+    LocationSerializerMixin,
+    EnumSupportSerializerMixin,  # type: ignore[misc]
+    serializers.ModelSerializer[Team],
+):
     name = serializers.SerializerMethodField('return_empty')
     chiro = serializers.SerializerMethodField('return_empty')
     code = serializers.SerializerMethodField('get_code')
@@ -185,6 +212,7 @@ class TeamWithNumberSerializer(LocationSerializerMixin, EnumSupportSerializerMix
             'last_safety_location',
             'last_safety_location_updated_at',
             'last_safety_location_updated_by',
+            'last_safety_location_at',
             'code',
             'fiche',
             'weide',
@@ -206,7 +234,12 @@ class TeamWithNumberSerializer(LocationSerializerMixin, EnumSupportSerializerMix
         read_only_fields = ['pickup_assigned_at']
 
 
-class TeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serializers.ModelSerializer[Team]):  # type: ignore[misc]
+class TeamSerializer(
+    SafetyLocationAtSerializerMixin,
+    LocationSerializerMixin,
+    EnumSupportSerializerMixin,  # type: ignore[misc]
+    serializers.ModelSerializer[Team],
+):
     contact_persons = ContactPersonSerializer(many=True)
     team_notes = TeamNoteSerializer(many=True)
     code = serializers.SerializerMethodField('get_code')
@@ -243,6 +276,7 @@ class TeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serial
             'last_safety_location',
             'last_safety_location_updated_at',
             'last_safety_location_updated_by',
+            'last_safety_location_at',
             'code',
             'fiche',
             'weide',
