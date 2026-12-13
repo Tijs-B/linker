@@ -60,7 +60,7 @@ def tracker_sos_notifications() -> None:
             sent__gte=sos_log.gps_datetime, notification_type=NotificationType.TRACKER_SOS, tracker=sos_log.tracker
         ).exists():
             continue
-        Notification.objects.create(notification_type=NotificationType.TRACKER_SOS, tracker=sos_log.tracker, severity=1)
+        Notification.create_notification(NotificationType.TRACKER_SOS, severity=1, tracker=sos_log.tracker)
 
 
 @shared_task
@@ -147,7 +147,7 @@ def tracker_forbidden_area_notifications() -> None:
     )
 
     for team_id in team_ids:
-        Notification.open_notification(NotificationType.TRACKER_IN_FORBIDDEN_AREA, severity=1, team_id=team_id)
+        Notification.open_notification(NotificationType.TRACKER_IN_FORBIDDEN_AREA, team_id=team_id)
 
     Notification.objects.filter(
         team__isnull=False, notification_type=NotificationType.TRACKER_IN_FORBIDDEN_AREA, resolved__isnull=True

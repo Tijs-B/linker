@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Self
 
 from django.conf import settings
 from django.db import models
@@ -8,6 +8,7 @@ from enumfields import EnumField
 from linker.map.models import Fiche
 from linker.people.models import Team
 from linker.tracing.constants import NotificationType
+from linker.tracing.notify import send_to_ntfy
 from linker.trackers.models import Tracker
 
 
@@ -33,10 +34,17 @@ class Notification(models.Model):
         return f'Notification {self.notification_type.value} for {self.tracker}'
 
     @classmethod
+    def create_notification(cls, notification_type: NotificationType, severity: int = 0, **owner: Any) -> Self:
+        notification = cls.objects.create(notification_type=notification_type, severity=severity, **owner)
+        if severity >= 1:
+            send_to_ntfy(notification)
+        return notification
+
+    @classmethod
     def open_notification(cls, notification_type: NotificationType, severity: int = 0, **owner: Any) -> None:
         unresolved = cls.objects.filter(notification_type=notification_type, resolved__isnull=True, **owner)
         if not unresolved.exists():
-            cls.objects.create(notification_type=notification_type, severity=severity, **owner)
+            cls.create_notification(notification_type, severity=severity, **owner)
 
 
 class ReadNotification(models.Model):

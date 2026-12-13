@@ -11,6 +11,9 @@ TRACKER_FORBIDDEN_AREA_AWAY_FROM_ROUTE_METERS = 50
 
 SWITCH_TRACE_TEAMS = 'trace_teams'
 
+SETTING_NTFY_URL = 'ntfy_url'
+SETTING_NTFY_TOKEN = 'ntfy_token'
+
 
 class CheckpointLogType(StrEnum):
     AUTOMATED = auto()
