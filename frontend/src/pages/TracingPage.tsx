@@ -17,6 +17,7 @@ import {
   Typography,
 } from '@mui/material';
 
+import DifficultyTable from '../components/tracing/DifficultyTable.tsx';
 import StatsTable from '../components/tracing/StatsTable.jsx';
 import TeamsTable from '../components/tracing/TeamsTable.jsx';
 import TochtenTable from '../components/tracing/TochtenTable.jsx';
@@ -88,6 +89,7 @@ export default function TracingPage() {
         <Tabs value={currentTab} onChange={onTabChange}>
           <Tab value="tochten" label="tochten" />
           <Tab value="weides" label="weides" />
+          <Tab value="moeilijkheid" label="moeilijkheid" />
           <Tab value="teams" label="teams" />
           <Tab value="trackers" label="trackers" />
           <Tab value="fiches" label="den hele excel" />
@@ -105,6 +107,12 @@ export default function TracingPage() {
             {tochten && weides && stats && (
               <WeideGraph tochten={tochten} weides={weides} stats={stats} showFull={showFull} />
             )}
+          </Box>
+        )}
+        {currentTab === 'moeilijkheid' && tochten && fiches && stats && (
+          <Box>
+            <h2>Moeilijkheid per etappe</h2>
+            <DifficultyTable tochten={tochten} fiches={fiches} stats={stats} />
           </Box>
         )}
         {currentTab === 'teams' &&

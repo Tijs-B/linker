@@ -211,6 +211,7 @@ export interface CheckpointLog {
 
 interface SingleStat {
   average: number;
+  median: number | null;
   nb_teams: number;
 }
 

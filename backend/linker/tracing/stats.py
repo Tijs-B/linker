@@ -1,3 +1,4 @@
+from statistics import median
 from typing import Any
 
 from django.db.models import Prefetch
@@ -37,6 +38,16 @@ def get_next_tocht_fiche_full_map(all_fiches: list[Fiche]) -> dict[Direction, di
     prev_map = {end: (start, tocht) for start, (end, tocht) in next_map.items()}
 
     return {Direction.RED: next_map, Direction.BLUE: prev_map}
+
+
+def summarize_durations(durations: list[float]) -> dict[str, Any]:
+    # The median keeps teams that left a fiche in the evening and arrived at the next one the next morning
+    # from dominating a leg.
+    return {
+        'average': round(sum(durations) / len(durations)) if durations else None,
+        'median': round(median(durations)) if durations else None,
+        'nb_teams': len(durations),
+    }
 
 
 def calculate_stats() -> dict[str, Any]:
@@ -124,35 +135,17 @@ def calculate_stats() -> dict[str, Any]:
             all_full_tocht_durations[tocht][team.direction].append(duration)
 
     avg_fiche_durations = {
-        fiche: {
-            direction.value: {
-                'average': round(sum(durations) / len(durations)) if durations else None,
-                'nb_teams': len(durations),
-            }
-            for direction, durations in directions.items()
-        }
+        fiche: {direction.value: summarize_durations(durations) for direction, durations in directions.items()}
         for fiche, directions in all_fiche_durations.items()
     }
 
     avg_partial_tocht_durations = {
-        tocht: {
-            direction.value: {
-                'average': round(sum(durations) / len(durations)) if durations else None,
-                'nb_teams': len(durations),
-            }
-            for direction, durations in directions.items()
-        }
+        tocht: {direction.value: summarize_durations(durations) for direction, durations in directions.items()}
         for tocht, directions in all_partial_tocht_durations.items()
     }
 
     avg_full_tocht_durations = {
-        tocht: {
-            direction.value: {
-                'average': round(sum(durations) / len(durations)) if durations else None,
-                'nb_teams': len(durations),
-            }
-            for direction, durations in directions.items()
-        }
+        tocht: {direction.value: summarize_durations(durations) for direction, durations in directions.items()}
         for tocht, directions in all_full_tocht_durations.items()
     }
 
