@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
+import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
 import {
   Box,
   Chip,
@@ -24,6 +25,10 @@ import {
   useGetTrackersQuery,
 } from '../../services/linker.ts';
 import type { OrganizationMember, Team, Tracker } from '../../services/types.ts';
+import {
+  getManualPositionCallMinutes,
+  getManualPositionCallText,
+} from '../../utils/callReminder.ts';
 import { getPositionSourceLabel } from '../../utils/data.ts';
 import { SafetyStatus, useSafetyStatus } from '../../utils/safety.ts';
 import { formatDateTimeLong, useNow } from '../../utils/time.ts';
@@ -161,6 +166,10 @@ export default function TrackersTable() {
           <TableBody>
             {rows.map(({ tracker, team, member, status }) => {
               const owner = team ?? member;
+              const callMinutes =
+                team && status
+                  ? getManualPositionCallMinutes(team, tracker.is_online, status, now)
+                  : null;
               return (
                 <TableRow key={tracker.id}>
                   <TableCell>{tracker.tracker_name}</TableCell>
@@ -185,6 +194,15 @@ export default function TrackersTable() {
                       <>
                         {getPositionSourceLabel(owner.last_position_source)}{' '}
                         <Age timestamp={owner.last_position_timestamp} now={now} />
+                        {callMinutes !== null && (
+                          <Tooltip title={getManualPositionCallText(callMinutes)}>
+                            <PhoneInTalkIcon
+                              color="warning"
+                              fontSize="small"
+                              sx={{ ml: 1, verticalAlign: 'middle' }}
+                            />
+                          </Tooltip>
+                        )}
                       </>
                     ) : (
                       '-'

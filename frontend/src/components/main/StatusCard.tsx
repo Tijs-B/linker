@@ -9,8 +9,10 @@ import DirectionsIcon from '@mui/icons-material/Directions';
 import EditLocationAltIcon from '@mui/icons-material/EditLocationAlt';
 import HistoryIcon from '@mui/icons-material/History';
 import InfoIcon from '@mui/icons-material/Info';
+import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
 import StarIcon from '@mui/icons-material/Star';
 import {
+  Alert,
   Badge,
   CardActions,
   CardContent,
@@ -46,6 +48,10 @@ import {
   useAppDispatch,
   useAppSelector,
 } from '../../store';
+import {
+  getManualPositionCallText,
+  useManualPositionCallMinutes,
+} from '../../utils/callReminder.ts';
 import { getLastCheckpointLog, getNavigationUrl } from '../../utils/data';
 import {
   formatDateTimeLong,
@@ -122,7 +128,7 @@ function TeamRows({ team }: { team: Team }) {
   );
 }
 
-function TeamCallButton({ team }: { team: Team }) {
+function TeamCallButton({ team, warning }: { team: Team; warning: boolean }) {
   const [anchorEl, setAnchorEl] = useState<Element | null>(null);
 
   const onClick = useCallback(
@@ -134,7 +140,7 @@ function TeamCallButton({ team }: { team: Team }) {
   return (
     <>
       <Tooltip title="Bellen">
-        <IconButton onClick={onClick}>
+        <IconButton onClick={onClick} color={warning ? 'warning' : 'default'}>
           <CallIcon />
         </IconButton>
       </Tooltip>
@@ -195,6 +201,7 @@ export default function StatusCard({
   const selectedTeam = useAppSelector(selectSelectedTeam);
 
   const { data: user } = useGetUserQuery();
+  const callMinutes = useManualPositionCallMinutes(selectedTeam);
 
   const navigateUrl = useMemo(
     () => getNavigationUrl(selectedItem?.last_position_point),
@@ -246,6 +253,11 @@ export default function StatusCard({
             {selectedTeam && <TeamRows team={selectedTeam} />}
           </TableBody>
         </Table>
+        {canSeeContactPersons && callMinutes !== null && (
+          <Alert severity="warning" icon={<PhoneInTalkIcon fontSize="inherit" />} sx={{ mt: 1 }}>
+            {getManualPositionCallText(callMinutes)}
+          </Alert>
+        )}
       </CardContent>
 
       <CardActions sx={{ justifyContent: 'space-evenly', pt: 0.5 }} disableSpacing>
@@ -295,7 +307,9 @@ export default function StatusCard({
           </>
         )}
 
-        {selectedTeam && canSeeContactPersons && <TeamCallButton team={selectedTeam} />}
+        {selectedTeam && canSeeContactPersons && (
+          <TeamCallButton team={selectedTeam} warning={callMinutes !== null} />
+        )}
 
         {selectedTeam && canViewTeamDetails && (
           <Tooltip title="Meer info">

@@ -3,8 +3,17 @@ import { List } from 'react-window';
 import { type RowComponentProps } from 'react-window';
 
 import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
+import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
-import { Badge, Chip, ListItem, ListItemAvatar, ListItemButton, ListItemText } from '@mui/material';
+import {
+  Badge,
+  Chip,
+  ListItem,
+  ListItemAvatar,
+  ListItemButton,
+  ListItemText,
+  Tooltip,
+} from '@mui/material';
 
 import {
   useGetBasisQuery,
@@ -17,14 +26,20 @@ import {
 } from '../../services/linker.ts';
 import type { OrganizationMember, Team } from '../../services/types.ts';
 import { trackersActions, useAppDispatch } from '../../store';
+import {
+  getManualPositionCallMinutes,
+  getManualPositionCallText,
+} from '../../utils/callReminder.ts';
 import { getPositionDescription } from '../../utils/data';
 import { SafetyStatus, useSafetyStatus } from '../../utils/safety.ts';
+import { useNow } from '../../utils/time.ts';
 import PersonAvatar from '../PersonAvatar';
 
 type TrackerRowDataItem = (OrganizationMember | Team) & {
   secondary: string;
   isOnline: boolean;
   batteryPercentage: number | null;
+  callMinutes: number | null;
 };
 
 interface TrackerRowProps {
@@ -82,6 +97,18 @@ const TrackerRow = ({
     return <WifiOffIcon fontSize="small" sx={{ mr: 1 }} />;
   }, [items, index]);
 
+  const callIcon = useMemo(() => {
+    const { callMinutes } = items[index];
+    if (callMinutes === null) {
+      return null;
+    }
+    return (
+      <Tooltip title={getManualPositionCallText(callMinutes)}>
+        <PhoneInTalkIcon color="warning" fontSize="small" sx={{ mr: 1 }} />
+      </Tooltip>
+    );
+  }, [items, index]);
+
   return (
     <div style={style}>
       <ListItem disablePadding dense>
@@ -99,6 +126,7 @@ const TrackerRow = ({
               secondary: { noWrap: true },
             }}
           />
+          {callIcon}
           {offlineIcon}
           {safeChip}
         </ListItemButton>
@@ -121,6 +149,8 @@ export default function TrackerList({ members, teams, onItemClick }: TrackerList
   const { data: forbiddenAreas } = useGetForbiddenAreasQuery();
   const { data: trackers } = useGetTrackersQuery();
   const { data: user } = useGetUserQuery();
+  const safetyStatus = useSafetyStatus();
+  const now = useNow(60_000);
 
   const items = useMemo(() => {
     const canViewTeamDetails = Boolean(user && user.permissions.includes('view_team_details'));
@@ -136,11 +166,21 @@ export default function TrackerList({ members, teams, onItemClick }: TrackerList
         secondary: '-',
         isOnline: false,
         batteryPercentage: null,
+        callMinutes: null,
         ...item,
       };
       if (!canViewTeamDetails) {
         return result;
-      } else if (!item.tracker) {
+      }
+      if (trackers && 'last_safety_location' in item) {
+        result.callMinutes = getManualPositionCallMinutes(
+          item,
+          Boolean(item.tracker && trackers.entities[item.tracker]?.is_online),
+          safetyStatus(item.last_safety_location),
+          now,
+        );
+      }
+      if (!item.tracker) {
         result.secondary = '⚠️ Geen tracker gekoppeld';
       } else if (
         fiches &&
@@ -160,9 +200,19 @@ export default function TrackerList({ members, teams, onItemClick }: TrackerList
       }
       return result;
     });
-  }, [user, teams, members, fiches, tochten, weides, basis, forbiddenAreas, trackers]);
-
-  const safetyStatus = useSafetyStatus();
+  }, [
+    user,
+    teams,
+    members,
+    fiches,
+    tochten,
+    weides,
+    basis,
+    forbiddenAreas,
+    trackers,
+    safetyStatus,
+    now,
+  ]);
 
   return (
     <List
