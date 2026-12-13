@@ -6,12 +6,14 @@ import CallSplitIcon from '@mui/icons-material/CallSplit';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import FlagIcon from '@mui/icons-material/Flag';
 import SatelliteIcon from '@mui/icons-material/Satellite';
+import StraightenIcon from '@mui/icons-material/Straighten';
 import WhatshotIcon from '@mui/icons-material/Whatshot';
 import ZoomOutMapIcon from '@mui/icons-material/ZoomOutMap';
 import { IconButton, useMediaQuery, useTheme } from '@mui/material';
 
 import bbox from '@turf/bbox';
 import { feature, featureCollection } from '@turf/helpers';
+import type { Position } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 import {
@@ -29,6 +31,7 @@ import CustomOverlay from './CustomOverlay.tsx';
 import DestinationLayer from './DestinationLayer.tsx';
 import MapNoteLayer from './MapNoteLayer.tsx';
 import MapPadding from './MapPadding.tsx';
+import MeasureLayer from './MeasureLayer.tsx';
 import TrackerHistoryLayer from './TrackerHistoryLayer.tsx';
 import TrackerLayer from './TrackerLayer.tsx';
 
@@ -64,6 +67,8 @@ export default function MainMap({
   const [showSatellite, setShowSatellite] = useState(false);
   const [showZijwegen, setShowZijwegen] = useState(false);
   const [showAutowegen, setShowAutowegen] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState<Position[] | null>(null);
+  const measuring = measurePoints !== null;
 
   const mapRef = useRef<MapRef>(null);
   const mapLoadedRef = useRef(false);
@@ -111,15 +116,15 @@ export default function MainMap({
   }, [addIcons]);
 
   const onMouseEnter = useCallback(() => {
-    if (!creatingMarker) {
+    if (!creatingMarker && !measuring) {
       setCursor('pointer');
     }
-  }, [creatingMarker]);
+  }, [creatingMarker, measuring]);
   const onMouseLeave = useCallback(() => {
-    if (!creatingMarker) {
+    if (!creatingMarker && !measuring) {
       setCursor('inherit');
     }
-  }, [creatingMarker]);
+  }, [creatingMarker, measuring]);
 
   const onToggleHeatmap = useCallback(() => {
     if (showHeatmap) {
@@ -154,14 +159,21 @@ export default function MainMap({
     (event: MapLayerMouseEvent) => {
       if (creatingMarker) {
         onCreateMarker(event.lngLat);
+      } else if (measuring) {
+        setMeasurePoints((points) => points && [...points, event.lngLat.toArray()]);
       } else {
         dispatch(trackersActions.setShowHistory(false));
         dispatch(trackersActions.deselect());
       }
     },
-    [creatingMarker, dispatch, onCreateMarker],
+    [creatingMarker, measuring, dispatch, onCreateMarker],
   );
 
+  const onToggleMeasure = useCallback(
+    () => setMeasurePoints((points) => (points === null ? [] : null)),
+    [],
+  );
+  const onStopMeasure = useCallback(() => setMeasurePoints(null), []);
   const onToggleZijwegen = useCallback(() => setShowZijwegen((s) => !s), []);
   const onToggleAutowegen = useCallback(() => setShowAutowegen((s) => !s), []);
 
@@ -175,7 +187,7 @@ export default function MainMap({
         onClick={onMapClick}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
-        cursor={creatingMarker ? 'crosshair' : cursor}
+        cursor={creatingMarker || measuring ? 'crosshair' : cursor}
         ref={mapRef}
         interactiveLayerIds={['trackers', 'map-notes']}
         styleDiffing={false}
@@ -198,10 +210,11 @@ export default function MainMap({
           visible={!showHeatmap}
           filteredTeams={filteredTeams}
           filteredMembers={filteredMembers}
-          trackersClickable={!creatingMarker}
+          trackersClickable={!creatingMarker && !measuring}
         />
         <TrackerHistoryLayer visible={!showHeatmap} />
         <DestinationLayer visible={!showHeatmap} />
+        {measurePoints && <MeasureLayer points={measurePoints} onStop={onStopMeasure} />}
 
         <NavigationControl />
         <GeolocateControl trackUserLocation positionOptions={{ enableHighAccuracy: true }} />
@@ -243,6 +256,15 @@ export default function MainMap({
             </IconButton>
           </CustomOverlay>
         )}
+
+        <CustomOverlay>
+          <IconButton onClick={onToggleMeasure}>
+            <StraightenIcon
+              color="primary"
+              sx={{ color: measuring ? undefined : '#000', marginTop: '2px' }}
+            />
+          </IconButton>
+        </CustomOverlay>
 
         <CustomOverlay>
           <IconButton onClick={onToggleZijwegen}>
