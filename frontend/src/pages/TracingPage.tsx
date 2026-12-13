@@ -22,6 +22,7 @@ import TeamsTable from '../components/tracing/TeamsTable.jsx';
 import TochtenTable from '../components/tracing/TochtenTable.jsx';
 import TrackersTable from '../components/tracing/TrackersTable.tsx';
 import WeideGraph from '../components/tracing/WeideGraph.tsx';
+import WeideOccupancyTable from '../components/tracing/WeideOccupancyTable.tsx';
 import {
   useGetCheckpointLogsQuery,
   useGetFichesQuery,
@@ -33,6 +34,7 @@ import {
   useGetUserQuery,
   useGetWeidesQuery,
 } from '../services/linker.ts';
+import { useWeideOccupancy } from '../utils/weides.ts';
 
 export default function TracingPage() {
   const { data: fiches } = useGetFichesQuery();
@@ -47,6 +49,7 @@ export default function TracingPage() {
   const { data: teams } = useGetTeamsQuery();
   const { data: trackers } = useGetTrackersQuery();
   const { data: user } = useGetUserQuery();
+  const occupancy = useWeideOccupancy();
 
   const [showFull, setShowFull] = useState(false);
   const [currentTab, setCurrentTab] = useState('tochten');
@@ -93,10 +96,13 @@ export default function TracingPage() {
             <TochtenTable stats={stats} tochten={tochten} fiches={fiches} showFull={showFull} />
           </Box>
         )}
-        {currentTab === 'weides' && tochten && weides && stats && (
+        {currentTab === 'weides' && (
           <Box>
             <h2>Weides</h2>
-            <WeideGraph tochten={tochten} weides={weides} stats={stats} showFull={showFull} />
+            {occupancy && <WeideOccupancyTable occupancy={occupancy} />}
+            {tochten && weides && stats && (
+              <WeideGraph tochten={tochten} weides={weides} stats={stats} showFull={showFull} />
+            )}
           </Box>
         )}
         {currentTab === 'teams' &&

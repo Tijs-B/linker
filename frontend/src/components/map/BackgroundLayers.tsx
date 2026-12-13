@@ -14,6 +14,7 @@ import {
   useGetZijwegenQuery,
 } from '../../services/linker.ts';
 import { contourUrl, demUrl } from '../../utils/dem.ts';
+import { formatOccupancy, useWeideOccupancy } from '../../utils/weides.ts';
 
 interface BackgroundLayersProps {
   showHeatmap: boolean;
@@ -33,6 +34,7 @@ export default function BackgroundLayers({
   const { data: zijwegen } = useGetZijwegenQuery();
   const { data: forbiddenAreas } = useGetForbiddenAreasQuery();
   const { data: weides } = useGetWeidesQuery();
+  const occupancy = useWeideOccupancy();
 
   const tochtenData = useMemo(() => {
     if (!tochten) {
@@ -54,20 +56,29 @@ export default function BackgroundLayers({
     );
   }, [fiches]);
 
-  const [weidesData, weidesLabelData] = useMemo(() => {
+  const weidesData = useMemo(() => {
     if (!weides) {
-      return [featureCollection([]), featureCollection([])];
+      return featureCollection([]);
     }
-    const weidesData = featureCollection(
+    return featureCollection(
       Object.values(weides.entities).map((weide) => feature(weide.polygon, {}, { id: weide.id })),
     );
-    const labelData = featureCollection(
-      Object.values(weides.entities).map((weide) =>
-        centroid(weide.polygon, { properties: { name: weide.identifier } }),
-      ),
-    );
-    return [weidesData, labelData];
   }, [weides]);
+
+  const weidesLabelData = useMemo(() => {
+    if (!weides) {
+      return featureCollection([]);
+    }
+    const occupancyByWeide = new Map(occupancy?.map((o) => [o.weide.id, formatOccupancy(o)]));
+    return featureCollection(
+      Object.values(weides.entities).map((weide) => {
+        const label = occupancyByWeide.get(weide.id);
+        return centroid(weide.polygon, {
+          properties: { name: label ? `${weide.identifier}\n${label}` : weide.identifier },
+        });
+      }),
+    );
+  }, [weides, occupancy]);
 
   const forbiddenAreasData = useMemo(() => {
     if (!forbiddenAreas) {
@@ -242,9 +253,11 @@ export default function BackgroundLayers({
           type="symbol"
           layout={{
             'icon-allow-overlap': true,
+            'text-allow-overlap': true,
             'text-field': ['get', 'name'],
             'text-size': 14,
             'text-font': ['D-DIN DIN-Bold'],
+            'text-max-width': 20,
             'text-offset': [0, 0.2],
             visibility: showHeatmap ? 'none' : 'visible',
           }}
