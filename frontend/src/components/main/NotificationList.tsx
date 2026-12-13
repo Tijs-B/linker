@@ -30,7 +30,7 @@ import {
 import type { Notification, OrganizationMember, Team } from '../../services/types.ts';
 import { NotificationType } from '../../services/types.ts';
 import { trackersActions, useAppDispatch } from '../../store';
-import { formatDateTimeShorter } from '../../utils/time.ts';
+import { formatDateTimeShorter, toHoursMinutes } from '../../utils/time.ts';
 
 type NotificationRowDataItem = Omit<Notification, 'team'> & {
   team: Team | null;
@@ -97,6 +97,13 @@ const NotificationRow = ({
     title = `${item.member.code} ${title}`;
   }
 
+  let avatarColor: string = item.severity === 1 ? red[500] : orange[500];
+  let secondary = formatDateTimeShorter(item.sent);
+  if (item.resolved) {
+    avatarColor = grey[400];
+    secondary = `${secondary} – opgelost ${toHoursMinutes(item.resolved)}`;
+  }
+
   return (
     <div style={style}>
       <ListItem
@@ -107,18 +114,27 @@ const NotificationRow = ({
             <CheckIcon />
           </IconButton>
         }
-        sx={{ bgcolor: item.read ? 'inherit' : grey[100] }}
+        sx={{ bgcolor: item.read || item.resolved ? 'inherit' : grey[100] }}
       >
         <ListItemButton onClick={onClick}>
           <ListItemAvatar>
-            <Avatar sx={{ bgcolor: item.severity === 1 ? red[500] : orange[500] }}>{icon}</Avatar>
+            <Avatar sx={{ bgcolor: avatarColor }}>{icon}</Avatar>
           </ListItemAvatar>
           <ListItemText
             primary={title}
-            secondary={formatDateTimeShorter(item.sent)}
+            secondary={secondary}
             slotProps={{
-              primary: { noWrap: true, sx: { fontWeight: item.read ? 'regular' : 'bold' } },
-              secondary: { noWrap: true },
+              primary: {
+                noWrap: true,
+                sx: {
+                  fontWeight: item.read || item.resolved ? 'regular' : 'bold',
+                  color: item.resolved ? 'text.disabled' : undefined,
+                },
+              },
+              secondary: {
+                noWrap: true,
+                sx: { color: item.resolved ? 'text.disabled' : undefined },
+              },
             }}
           />
         </ListItemButton>

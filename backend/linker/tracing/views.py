@@ -3,7 +3,7 @@ from typing import Any
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, F, OuterRef
 from django.db.models.query import QuerySet
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -46,7 +46,7 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet[Notification]):
         assert isinstance(user, User)
         return Notification.objects.annotate(
             read=Exists(ReadNotification.objects.filter(user=user, notification=OuterRef('pk')))
-        ).order_by('read', '-severity', '-sent')
+        ).order_by(F('resolved').desc(nulls_first=True), 'read', '-severity', '-sent')
 
     @action(detail=True, methods=['post'], url_path='mark-as-read')
     def mark_as_read(self, request: Request, *args: Any, **kwargs: Any) -> Response:

@@ -231,4 +231,5 @@ export interface Notification {
   team: number | null;
   read: boolean;
   severity: number;
+  resolved: string | null;
 }

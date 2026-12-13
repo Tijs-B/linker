@@ -88,7 +88,9 @@ export default function MainToolbar({
     onChangeKeyword('');
   }, [onChangeKeyword]);
 
-  const nbUnreadNotifications = notifications ? notifications.filter((n) => !n.read).length : 0;
+  const nbUnreadNotifications = notifications
+    ? notifications.filter((n) => !n.read && !n.resolved).length
+    : 0;
 
   return (
     <Toolbar

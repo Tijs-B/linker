@@ -44,15 +44,12 @@ def tracker_offline_notifications() -> None:
         ),
     )
 
-    # Add notifications for offline trackers
     for tracker in offline_trackers:
-        Notification.objects.get_or_create(notification_type=NotificationType.TRACKER_OFFLINE, tracker=tracker)
+        Notification.open_notification(NotificationType.TRACKER_OFFLINE, tracker=tracker)
 
-    # Delete notifications for online trackers
-    tracker_has_recent_log = Exists(TrackerLog.objects.filter(tracker=OuterRef('tracker'), gps_datetime__gte=cutoff))
-    Notification.objects.filter(notification_type=NotificationType.TRACKER_OFFLINE).filter(
-        tracker_has_recent_log
-    ).delete()
+    Notification.objects.filter(notification_type=NotificationType.TRACKER_OFFLINE, resolved__isnull=True).exclude(
+        tracker__in=offline_trackers
+    ).update(resolved=now())
 
 
 @shared_task
@@ -80,9 +77,11 @@ def tracker_battery_notifications() -> None:
     )
 
     for tracker_id in tracker_ids:
-        Notification.objects.get_or_create(
-            notification_type=NotificationType.TRACKER_LOW_BATTERY, tracker_id=tracker_id
-        )
+        Notification.open_notification(NotificationType.TRACKER_LOW_BATTERY, tracker_id=tracker_id)
+
+    Notification.objects.filter(notification_type=NotificationType.TRACKER_LOW_BATTERY, resolved__isnull=True).exclude(
+        tracker_id__in=tracker_ids
+    ).update(resolved=now())
 
 
 @shared_task
@@ -95,7 +94,7 @@ def tracker_far_away_notifications() -> None:
         .order_by('-created')
         .values('location')[:1]
     )
-    teams_far_away = (
+    teams_far_away = set(
         Position.objects.annotate(team_safe_at_time=safety_location_subquery)
         .filter(
             ~Exists(Tocht.objects.filter(route__distance_lte=(OuterRef('point'), D(m=TRACKER_FAR_AWAY_METERS)))),
@@ -107,12 +106,11 @@ def tracker_far_away_notifications() -> None:
     )
 
     for team_id in teams_far_away:
-        Notification.objects.get_or_create(notification_type=NotificationType.TRACKER_FAR_AWAY, team_id=team_id)
+        Notification.open_notification(NotificationType.TRACKER_FAR_AWAY, team_id=team_id)
 
-    # Delete notifications not in this list
-    Notification.objects.filter(notification_type=NotificationType.TRACKER_FAR_AWAY).exclude(
+    Notification.objects.filter(notification_type=NotificationType.TRACKER_FAR_AWAY, resolved__isnull=True).exclude(
         team_id__in=teams_far_away
-    ).delete()
+    ).update(resolved=now())
 
 
 @shared_task
@@ -149,11 +147,8 @@ def tracker_forbidden_area_notifications() -> None:
     )
 
     for team_id in team_ids:
-        Notification.objects.get_or_create(
-            notification_type=NotificationType.TRACKER_IN_FORBIDDEN_AREA, team_id=team_id, severity=1
-        )
+        Notification.open_notification(NotificationType.TRACKER_IN_FORBIDDEN_AREA, severity=1, team_id=team_id)
 
-    # Delete notifications not in this list
     Notification.objects.filter(
-        team__isnull=False, notification_type=NotificationType.TRACKER_IN_FORBIDDEN_AREA
-    ).exclude(team_id__in=team_ids).delete()
+        team__isnull=False, notification_type=NotificationType.TRACKER_IN_FORBIDDEN_AREA, resolved__isnull=True
+    ).exclude(team_id__in=team_ids).update(resolved=now())

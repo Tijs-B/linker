@@ -22,8 +22,8 @@ class CheckpointLogAdmin(admin.ModelAdmin[CheckpointLog]):
 
 @admin.register(Notification)
 class NotificationAdmin(admin.ModelAdmin[Notification]):
-    list_display = ('notification_type', 'tracker', 'severity', 'sent')
-    list_filter = ('notification_type',)
+    list_display = ('notification_type', 'tracker', 'severity', 'sent', 'resolved')
+    list_filter = ('notification_type', 'resolved')
     readonly_fields = ('sent',)
 
     def has_change_permission(self, request: HttpRequest, obj: Notification | None = None) -> bool:

@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.conf import settings
 from django.db import models
 from django.db.models.constraints import UniqueConstraint
@@ -25,9 +27,16 @@ class Notification(models.Model):
     tracker = models.ForeignKey(Tracker, on_delete=models.SET_NULL, blank=True, null=True)
     team = models.ForeignKey(Team, on_delete=models.SET_NULL, blank=True, null=True)
     severity = models.IntegerField(default=0)
+    resolved = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f'Notification {self.notification_type.value} for {self.tracker}'
+
+    @classmethod
+    def open_notification(cls, notification_type: NotificationType, severity: int = 0, **owner: Any) -> None:
+        unresolved = cls.objects.filter(notification_type=notification_type, resolved__isnull=True, **owner)
+        if not unresolved.exists():
+            cls.objects.create(notification_type=notification_type, severity=severity, **owner)
 
 
 class ReadNotification(models.Model):
