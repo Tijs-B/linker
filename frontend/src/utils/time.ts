@@ -1,4 +1,6 @@
-import dayjs from 'dayjs';
+import { useEffect, useState } from 'react';
+
+import dayjs, { type Dayjs } from 'dayjs';
 
 export function toHoursMinutes(timestamp: string | undefined): string {
   if (!timestamp) {
@@ -58,4 +60,13 @@ export function formatFromNow(timestamp: string | null | undefined) {
     return '-';
   }
   return dayjs(timestamp).fromNow();
+}
+
+export function useNow(intervalMs: number): Dayjs {
+  const [now, setNow] = useState(() => dayjs());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(dayjs()), intervalMs);
+    return () => clearInterval(interval);
+  }, [intervalMs]);
+  return now;
 }

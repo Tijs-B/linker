@@ -49,6 +49,7 @@ import {
   useAppSelector,
 } from '../../store/index.ts';
 import { itemColor } from '../../theme/colors.ts';
+import { getPositionSourceLabel } from '../../utils/data.ts';
 import { formatDateTimeLong } from '../../utils/time.ts';
 import MainCard from './MainCard.tsx';
 
@@ -69,17 +70,6 @@ function sourceColor(source: PositionSource): string {
       return blue[500];
     default:
       return green[500];
-  }
-}
-
-function sourceLabel(source: PositionSource): string {
-  switch (source) {
-    case PositionSource.MANUAL:
-      return 'Manueel';
-    case PositionSource.PHONE_GPS:
-      return 'Telefoon';
-    default:
-      return 'Tracker';
   }
 }
 
@@ -376,7 +366,7 @@ function buildTimeline(
       fromMs: positionTimestamps[i],
       toMs: positionTimestamps[i + 1],
       color: isGap ? grey[400] : sourceColor(positions[i].source),
-      label: isGap ? 'Geen data' : sourceLabel(positions[i].source),
+      label: isGap ? 'Geen data' : getPositionSourceLabel(positions[i].source),
       icon: isGap ? LocationOffIcon : sourceIcon(positions[i].source),
     });
   }

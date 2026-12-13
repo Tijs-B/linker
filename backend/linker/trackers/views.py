@@ -3,7 +3,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
-from django.db.models import BooleanField, Exists, FloatField, OuterRef
+from django.db.models import BooleanField, Exists, FloatField, OuterRef, Subquery
 from django.db.models.expressions import ExpressionWrapper, RawSQL
 from django.db.models.functions import Now
 from django.db.models.query import QuerySet
@@ -36,7 +36,12 @@ class TrackerViewSet(viewsets.ReadOnlyModelViewSet[Tracker]):
                     )
                 ),
                 output_field=BooleanField(),
-            )
+            ),
+            last_log_datetime=Subquery(
+                TrackerLog.objects.filter(tracker_id=OuterRef('pk'))
+                .order_by('-gps_datetime')
+                .values('gps_datetime')[:1]
+            ),
         )
         if self.request.user.has_perm('trackers.view_trackerlog'):
             queryset = queryset.annotate(

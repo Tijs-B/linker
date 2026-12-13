@@ -55,6 +55,7 @@ export interface Tracker {
   tracker_id: string;
   tracker_name: string;
   is_online: boolean;
+  last_log_datetime: string | null;
   battery_percentage: number | null;
 }
 

@@ -73,6 +73,7 @@ class PhoneGpsPositionSerializer(serializers.Serializer[Position]):
 
 class TrackerSerializer(serializers.ModelSerializer[Tracker]):
     is_online = serializers.BooleanField(read_only=True)
+    last_log_datetime = serializers.DateTimeField(read_only=True, allow_null=True)
     battery_percentage = serializers.SerializerMethodField()
 
     def get_battery_percentage(self, obj: Tracker) -> int | None:
@@ -90,6 +91,7 @@ class TrackerSerializer(serializers.ModelSerializer[Tracker]):
             'tracker_id',
             'tracker_name',
             'is_online',
+            'last_log_datetime',
             'battery_percentage',
         ]
         read_only_fields = fields

@@ -26,7 +26,6 @@ import {
   useGetCheckpointLogsQuery,
   useGetFichesQuery,
   useGetForbiddenAreasQuery,
-  useGetOrganizationMembersQuery,
   useGetStatsQuery,
   useGetTeamsQuery,
   useGetTochtenQuery,
@@ -46,7 +45,6 @@ export default function TracingPage() {
   });
   const { data: checkpointLogs } = useGetCheckpointLogsQuery();
   const { data: teams } = useGetTeamsQuery();
-  const { data: members } = useGetOrganizationMembersQuery();
   const { data: trackers } = useGetTrackersQuery();
   const { data: user } = useGetUserQuery();
 
@@ -122,10 +120,10 @@ export default function TracingPage() {
               />
             </Box>
           )}
-        {currentTab === 'trackers' && trackers && teams && members && (
+        {currentTab === 'trackers' && (
           <Box>
             <h2>Trackers</h2>
-            <TrackersTable teams={teams} trackers={trackers} members={members} />
+            <TrackersTable />
           </Box>
         )}
         {currentTab === 'fiches' && fiches && tochten && stats && checkpointLogs && teams && (

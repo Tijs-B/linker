@@ -12,6 +12,18 @@ import type {
   Tocht,
   Weide,
 } from '../services/types.ts';
+import { PositionSource } from '../services/types.ts';
+
+export function getPositionSourceLabel(source: PositionSource): string {
+  switch (source) {
+    case PositionSource.MANUAL:
+      return 'Manueel';
+    case PositionSource.PHONE_GPS:
+      return 'Telefoon';
+    default:
+      return 'Tracker';
+  }
+}
 
 export function getLastCheckpointLog(
   team: number,
