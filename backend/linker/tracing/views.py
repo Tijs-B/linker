@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from linker.people.permissions import CanViewStats
+from linker.tracing.awards import calculate_awards
 from linker.tracing.models import CheckpointLog, Notification, ReadNotification
 from linker.tracing.serializers import CheckpointLogSerializer, NotificationSerializer
 from linker.tracing.stats import calculate_stats
@@ -36,6 +37,17 @@ class StatsView(APIView):
         else:
             logger.info('Tracing stats cache hit')
         return Response(stats)
+
+
+class AwardsView(APIView):
+    permission_classes = (IsAuthenticated, CanViewStats)
+
+    def get(self, request: Request) -> Response:
+        # Recalculating walks through all positions of the weekend, which takes seconds.
+        if not (awards := cache.get('tracing_awards')):
+            awards = calculate_awards()
+            cache.set('tracing_awards', awards, 300)
+        return Response(awards)
 
 
 class NotificationViewSet(viewsets.ReadOnlyModelViewSet[Notification]):

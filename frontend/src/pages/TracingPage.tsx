@@ -17,6 +17,7 @@ import {
   Typography,
 } from '@mui/material';
 
+import AwardsList from '../components/tracing/AwardsList.tsx';
 import DifficultyTable from '../components/tracing/DifficultyTable.tsx';
 import StatsTable from '../components/tracing/StatsTable.jsx';
 import TeamsTable from '../components/tracing/TeamsTable.jsx';
@@ -25,6 +26,7 @@ import TrackersTable from '../components/tracing/TrackersTable.tsx';
 import WeideGraph from '../components/tracing/WeideGraph.tsx';
 import WeideOccupancyTable from '../components/tracing/WeideOccupancyTable.tsx';
 import {
+  useGetAwardsQuery,
   useGetCheckpointLogsQuery,
   useGetFichesQuery,
   useGetForbiddenAreasQuery,
@@ -56,6 +58,7 @@ export default function TracingPage() {
 
   const [showFull, setShowFull] = useState(false);
   const [currentTab, setCurrentTab] = useState('tochten');
+  const { data: awards } = useGetAwardsQuery(undefined, { skip: currentTab !== 'awards' });
 
   const onSwitchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setShowFull(e.target.checked);
@@ -93,6 +96,7 @@ export default function TracingPage() {
           <Tab value="teams" label="teams" />
           <Tab value="trackers" label="trackers" />
           <Tab value="fiches" label="den hele excel" />
+          <Tab value="awards" label="awards" />
         </Tabs>
         {currentTab === 'tochten' && tochten && stats && fiches && (
           <Box>
@@ -152,6 +156,15 @@ export default function TracingPage() {
               checkpointLogs={checkpointLogs}
               teams={teams}
             />
+          </Box>
+        )}
+        {currentTab === 'awards' && awards && teams && tochten && (
+          <Box>
+            <h2>Awards</h2>
+            <Alert severity="info" sx={{ mb: 2 }}>
+              Enkel voor de organisatie: Chirolink is geen wedstrijd.
+            </Alert>
+            <AwardsList awards={awards} teams={teams} tochten={tochten} />
           </Box>
         )}
       </Container>

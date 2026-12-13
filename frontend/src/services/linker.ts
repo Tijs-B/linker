@@ -6,6 +6,7 @@ import type { FeatureCollection, LineString, Point } from 'geojson';
 
 import { getCookie } from '../utils/cookie';
 import type {
+  Award,
   Basis,
   CheckpointLog,
   ContactPerson,
@@ -168,6 +169,9 @@ export const linkerApi = createApi({
     }),
     getStats: build.query<Stats, void>({
       query: () => '/stats/',
+    }),
+    getAwards: build.query<Award[], void>({
+      query: () => '/awards/',
     }),
     getForbiddenAreas: build.query<EntityState<ForbiddenArea, number>, void>({
       query: () => '/forbidden-areas/',
@@ -404,6 +408,7 @@ export const {
   useGetWeidesQuery,
   useGetPickupPointsQuery,
   useGetStatsQuery,
+  useGetAwardsQuery,
   useGetForbiddenAreasQuery,
   useGetUserQuery,
   useGetNotificationsQuery,

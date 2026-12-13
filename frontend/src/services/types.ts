@@ -231,6 +231,23 @@ export interface Stats {
   teams: Record<number, TeamStat>;
 }
 
+interface AwardNominee {
+  team: number;
+  value: number;
+}
+
+export type Award =
+  | { award: 'most_km' | 'fewest_km' | 'most_fiches'; nominees: AwardNominee[] }
+  | {
+      award: 'fastest_tocht';
+      nominees: (AwardNominee & { tocht: number; duration: number; median: number })[];
+    }
+  | { award: 'longest_day'; nominees: (AwardNominee & { date: string })[] }
+  | {
+      award: 'first_on_slotweide' | 'last_on_slotweide';
+      nominees: { team: number; value: string }[];
+    };
+
 export interface LoginUser {
   username: string;
   password: string;

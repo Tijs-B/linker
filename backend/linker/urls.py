@@ -26,7 +26,7 @@ from linker.people.views import (
     TokenLoginView,
     UserView,
 )
-from linker.tracing.views import CheckpointLogViewSet, NotificationViewSet, StatsView
+from linker.tracing.views import AwardsView, CheckpointLogViewSet, NotificationViewSet, StatsView
 from linker.trackers.views import HeatmapTileView, PhoneGpsPositionView, PositionViewSet, TrackerViewSet
 
 router = routers.DefaultRouter()
@@ -54,6 +54,7 @@ router.register('positions', PositionViewSet)
 urlpatterns = [
     path('api/', include(router.urls)),
     path('api/stats/', StatsView.as_view()),
+    path('api/awards/', AwardsView.as_view()),
     path('api/event/', EventView.as_view()),
     path('api/heatmap/tiles/<int:z>/<int:x>/<int:y>.pbf', HeatmapTileView.as_view()),
     path('api/phone-gps/', PhoneGpsPositionView.as_view()),
