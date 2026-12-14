@@ -26,7 +26,7 @@ RUN pnpm run build \
 ###################
 ### TIPPECANOE ####
 ###################
-FROM debian:bookworm-slim AS tippecanoe
+FROM debian:trixie-slim AS tippecanoe
 
 RUN apt-get update && apt-get install --no-install-recommends -y \
     build-essential \
@@ -44,7 +44,7 @@ RUN git clone --depth 1 --branch 2.79.0 https://github.com/felt/tippecanoe.git /
 ###############
 ### BACKEND ###
 ###############
-FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim AS backend
+FROM ghcr.io/astral-sh/uv:python3.15-trixie-slim AS backend
 
 # Install the project into `/app`
 WORKDIR /app
