@@ -50,8 +50,10 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet[Notification]):
 
     @action(detail=True, methods=['post'], url_path='mark-as-read')
     def mark_as_read(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        user = request.user
+        assert isinstance(user, User)
         notification = self.get_object()
-        ReadNotification.objects.get_or_create(user=request.user, notification=notification)
+        ReadNotification.objects.get_or_create(user=user, notification=notification)
         return Response(status=200)
 
     @action(detail=False, methods=['post'], url_path='mark-all-as-read')

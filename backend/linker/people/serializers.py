@@ -1,9 +1,10 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 from django.utils.timezone import now
 from enumfields.drf import EnumSupportSerializerMixin
 from rest_framework import serializers
+from rest_framework.request import Request
 from rest_framework_gis.fields import GeometryField
 
 from linker.trackers.constants import TRACKER_OFFLINE_MINUTES
@@ -25,9 +26,10 @@ class LocationSerializerMixin(metaclass=serializers.SerializerMetaclass):
     is_online = serializers.SerializerMethodField()
 
     def get_is_online(self, obj: Team | OrganizationMember) -> bool:
-        if obj.last_position_timestamp is None:
+        last_position_timestamp: datetime | None = getattr(obj, 'last_position_timestamp', None)
+        if last_position_timestamp is None:
             return False
-        return obj.last_position_timestamp >= now() - timedelta(minutes=TRACKER_OFFLINE_MINUTES)
+        return last_position_timestamp >= now() - timedelta(minutes=TRACKER_OFFLINE_MINUTES)
 
 
 class ContactPersonSerializer(serializers.ModelSerializer[ContactPerson]):
@@ -37,14 +39,16 @@ class ContactPersonSerializer(serializers.ModelSerializer[ContactPerson]):
 
 
 class OrganizationMemberSerializer(
-    LocationSerializerMixin, EnumSupportSerializerMixin, serializers.ModelSerializer[OrganizationMember]
-):  # type: ignore[misc]
+    LocationSerializerMixin,
+    EnumSupportSerializerMixin,  # type: ignore[misc]
+    serializers.ModelSerializer[OrganizationMember],
+):
     tracker_url = serializers.SerializerMethodField()
 
     def get_tracker_url(self, obj: OrganizationMember) -> str | None:
         if not obj.tracker_token:
             return None
-        request = self.context['request']
+        request: Request = self.context['request']
         return request.build_absolute_uri(f'/tracker?{urlencode({"token": obj.tracker_token})}')
 
     class Meta:
@@ -138,7 +142,7 @@ class TeamWithNumberSerializer(LocationSerializerMixin, EnumSupportSerializerMix
     def get_tracker_url(self, obj: Team) -> str | None:
         if not obj.tracker_token:
             return None
-        request = self.context['request']
+        request: Request = self.context['request']
         return request.build_absolute_uri(f'/tracker?{urlencode({"token": obj.tracker_token})}')
 
     class Meta:
@@ -188,7 +192,7 @@ class TeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serial
     def get_tracker_url(self, obj: Team) -> str | None:
         if not obj.tracker_token:
             return None
-        request = self.context['request']
+        request: Request = self.context['request']
         return request.build_absolute_uri(f'/tracker?{urlencode({"token": obj.tracker_token})}')
 
     class Meta:

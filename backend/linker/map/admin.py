@@ -7,28 +7,28 @@ admin.site.register(Basis, admin.GISModelAdmin)
 
 
 @admin.register(Tocht)
-class TochtAdmin(admin.GISModelAdmin):
+class TochtAdmin(admin.GISModelAdmin[Tocht]):
     ordering = ('order',)
 
 
 @admin.register(MapNote)
-class MapNoteAdmin(admin.GISModelAdmin):
+class MapNoteAdmin(admin.GISModelAdmin[MapNote]):
     readonly_fields = ('created', 'updated', 'author')
     search_fields = ('content',)
     list_display = ('__str__', 'created', 'author')
 
 
 @admin.register(ForbiddenArea)
-class ForbiddenAreaAdmin(admin.GISModelAdmin):
+class ForbiddenAreaAdmin(admin.GISModelAdmin[ForbiddenArea]):
     search_fields = ('description',)
     list_display = ('__str__', 'route_allowed')
 
 
 @admin.register(Fiche)
-class FicheAdmin(admin.GISModelAdmin):
+class FicheAdmin(admin.GISModelAdmin[Fiche]):
     ordering = ('tocht__order', 'order')
 
 
 @admin.register(Weide)
-class WeideAdmin(admin.GISModelAdmin):
+class WeideAdmin(admin.GISModelAdmin[Weide]):
     ordering = ('identifier',)

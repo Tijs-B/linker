@@ -1,6 +1,8 @@
+from typing import Any
+
 from django.contrib import admin
 from django.http import HttpRequest, HttpResponse
-from django.urls import path, reverse
+from django.urls import URLPattern, path, reverse
 from django.utils.html import format_html
 from enumfields.admin import EnumFieldListFilter
 
@@ -14,13 +16,19 @@ class LoginTokenAdmin(admin.ModelAdmin[LoginToken]):
     readonly_fields = ('token', 'login_url', 'created_at')
     fields = ('user', 'token', 'login_url', 'created_at')
 
-    def changelist_view(self, request: HttpRequest, extra_context: dict | None = None) -> object:
+    def changelist_view(self, request: HttpRequest, extra_context: dict[str, Any] | None = None) -> HttpResponse:
         self.request = request
         return super().changelist_view(request, extra_context)
 
-    def changeform_view(self, request: HttpRequest, *args: object, **kwargs: object) -> object:
+    def changeform_view(
+        self,
+        request: HttpRequest,
+        object_id: str | None = None,
+        form_url: str = '',
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponse:
         self.request = request
-        return super().changeform_view(request, *args, **kwargs)
+        return super().changeform_view(request, object_id, form_url, extra_context)
 
     def save_model(self, request: HttpRequest, obj: LoginToken, form: object, change: bool) -> None:
         if not obj.pk:
@@ -48,7 +56,7 @@ class ContactPersonAdmin(admin.ModelAdmin[ContactPerson]):
     search_fields = ('name',)
     list_filter = ('is_favorite', 'team')
 
-    def get_urls(self) -> list:
+    def get_urls(self) -> list[URLPattern]:
         return [
             path(
                 'download-vcf/', self.admin_site.admin_view(self.download_vcf), name='people_contactperson_download_vcf'
@@ -78,7 +86,7 @@ class TeamNoteInline(admin.TabularInline[TeamNote, Team]):
     extra = 0
 
 
-class TeamSafetyLogInline(admin.StackedInline):
+class TeamSafetyLogInline(admin.StackedInline[TeamSafetyLog, Team]):
     model = TeamSafetyLog
     extra = 0
 

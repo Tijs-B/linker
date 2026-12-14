@@ -35,7 +35,7 @@ class TrackerAdmin(admin.ModelAdmin[Tracker]):
 
 
 @admin.register(TrackerLog)
-class TrackerLogAdmin(admin.GISModelAdmin):
+class TrackerLogAdmin(admin.GISModelAdmin[TrackerLog]):
     fieldsets = [
         (None, {'fields': ['tracker', 'gps_datetime', 'point']}),
         (
@@ -80,5 +80,5 @@ class TrackerLogAdmin(admin.GISModelAdmin):
 
 
 @admin.register(Position)
-class PositionAdmin(admin.ModelAdmin):
+class PositionAdmin(admin.ModelAdmin[Position]):
     pass

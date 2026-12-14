@@ -2,7 +2,7 @@ from json import loads
 from typing import Any
 
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Permission, User
 from django.contrib.gis.measure import D
 from django.db.models import Prefetch, Q
 from django.db.models.query import QuerySet
@@ -16,6 +16,7 @@ from rest_framework.serializers import BaseSerializer, Serializer
 
 from linker.map.models import Tocht
 from linker.tracing.constants import GEBIED_MAX_DISTANCE
+from linker.trackers.models import Position
 from linker.trackers.permissions import CanViewPositions
 
 from .models import ContactPerson, LoginToken, OrganizationMember, Team, TeamNote
@@ -30,7 +31,7 @@ from .serializers import (
 )
 
 
-def positions_response(queryset) -> HttpResponse:
+def positions_response(queryset: QuerySet[Position]) -> HttpResponse:
     tocht_centroid = Tocht.centroid()
     queryset = queryset.filter(point__distance_lt=(tocht_centroid, D(m=GEBIED_MAX_DISTANCE)))
     queryset = queryset.order_by('timestamp')
@@ -93,7 +94,9 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
         location = serializer.validated_data.pop('last_safety_location', None)
         team = serializer.save()
         if location is not None:
-            team.team_safety_logs.create(created_by=self.request.user, location=location)
+            user = self.request.user
+            assert isinstance(user, User)
+            team.team_safety_logs.create(created_by=user, location=location)
 
     @action(detail=True, methods=['get'], permission_classes=(IsAuthenticated, CanViewPositions))
     def track(self, request: HttpRequest, pk: int | None = None) -> HttpResponse:
@@ -101,7 +104,7 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
 
     @action(detail=True, methods=['get'], permission_classes=(IsAuthenticated, CanViewPositions))
     def positions(self, request: HttpRequest, pk: int | None = None) -> HttpResponse:
-        return positions_response(self.get_object().positions)
+        return positions_response(self.get_object().positions.all())
 
     @action(
         detail=True,
@@ -118,7 +121,7 @@ class OrganizationMemberViewSet(viewsets.ReadOnlyModelViewSet[OrganizationMember
     queryset = OrganizationMember.objects.order_by('member_type', 'name')
     serializer_class = OrganizationMemberSerializer
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet[OrganizationMember]:
         return (
             OrganizationMember.objects.order_by('member_type', 'name')
             .with_last_location()
@@ -132,7 +135,7 @@ class OrganizationMemberViewSet(viewsets.ReadOnlyModelViewSet[OrganizationMember
 
     @action(detail=True, methods=['get'], permission_classes=(IsAuthenticated, CanViewPositions))
     def positions(self, request: HttpRequest, pk: int | None = None) -> HttpResponse:
-        return positions_response(self.get_object().positions)
+        return positions_response(self.get_object().positions.all())
 
 
 class TeamNoteViewSet(viewsets.ModelViewSet[TeamNote]):

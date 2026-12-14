@@ -1,4 +1,5 @@
 from secrets import token_urlsafe
+from typing import Self
 
 from django.contrib.auth.models import User
 from django.contrib.gis.measure import D
@@ -12,12 +13,15 @@ from linker.tracing.constants import FICHE_MAX_DISTANCE, GEBIED_MAX_DISTANCE, TO
 from linker.trackers.models import Position, Tracker
 
 
-def _default_tracker_token():
+def _default_tracker_token() -> str:
     return token_urlsafe(32)
 
 
-class LocationMixin:
-    def with_last_location(self):
+class LocationQuerySet[M: models.Model](models.QuerySet[M]):
+    def with_last_position_point(self) -> Self:
+        raise NotImplementedError
+
+    def with_last_location(self) -> Self:
         return self.with_last_position_point().annotate(
             fiche=Subquery(
                 Fiche.objects.filter(
@@ -57,15 +61,15 @@ class ContactPerson(models.Model):
         return f'{self.team.direction.value}{self.team.number:02d} {self.name}'
 
 
-class OrganizationMemberQuerySet(LocationMixin, models.QuerySet):
-    def with_last_position_point(self):
+class OrganizationMemberQuerySet(LocationQuerySet['OrganizationMember']):
+    def with_last_position_point(self) -> Self:
         return self.annotate(
             last_position_point=Subquery(
                 Position.objects.filter(organization_member=OuterRef('pk')).order_by('-timestamp').values('point')[:1]
             ),
         )
 
-    def with_last_position_timestamp(self):
+    def with_last_position_timestamp(self) -> Self:
         return self.annotate(
             last_position_timestamp=Subquery(
                 Position.objects.filter(organization_member=OuterRef('pk'))
@@ -74,7 +78,7 @@ class OrganizationMemberQuerySet(LocationMixin, models.QuerySet):
             )
         )
 
-    def with_last_position_source(self):
+    def with_last_position_source(self) -> Self:
         return self.annotate(
             last_position_source=Subquery(
                 Position.objects.filter(organization_member=OuterRef('pk')).order_by('-timestamp').values('source')[:1]
@@ -112,29 +116,29 @@ class OrganizationMember(models.Model):
         return row[0]  # type: ignore[no-any-return]
 
 
-class TeamQuerySet(LocationMixin, models.QuerySet):
-    def with_last_position_point(self):
+class TeamQuerySet(LocationQuerySet['Team']):
+    def with_last_position_point(self) -> Self:
         return self.annotate(
             last_position_point=Subquery(
                 Position.objects.filter(team=OuterRef('pk')).order_by('-timestamp').values('point')[:1]
             ),
         )
 
-    def with_last_position_timestamp(self):
+    def with_last_position_timestamp(self) -> Self:
         return self.annotate(
             last_position_timestamp=Subquery(
                 Position.objects.filter(team=OuterRef('pk')).order_by('-timestamp').values('timestamp')[:1]
             ),
         )
 
-    def with_last_position_source(self):
+    def with_last_position_source(self) -> Self:
         return self.annotate(
             last_position_source=Subquery(
                 Position.objects.filter(team=OuterRef('pk')).order_by('-timestamp').values('source')[:1]
             )
         )
 
-    def with_last_safety_location(self):
+    def with_last_safety_location(self) -> Self:
         return self.annotate(
             last_safety_location=Subquery(
                 TeamSafetyLog.objects.filter(team=OuterRef('pk')).order_by('-created').values('location')[:1]

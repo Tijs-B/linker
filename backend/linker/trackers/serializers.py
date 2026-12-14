@@ -76,10 +76,11 @@ class TrackerSerializer(serializers.ModelSerializer[Tracker]):
     battery_percentage = serializers.SerializerMethodField()
 
     def get_battery_percentage(self, obj: Tracker) -> int | None:
-        if getattr(obj, 'avg_voltage', None) is None:
+        avg_voltage: float | None = getattr(obj, 'avg_voltage', None)
+        if avg_voltage is None:
             return None
         v_min, v_max = TRACKER_VOLTAGE_RANGE
-        value = round(100 * (obj.avg_voltage - v_min) / (v_max - v_min))
+        value = round(100 * (avg_voltage - v_min) / (v_max - v_min))
         return min(100, max(0, value))
 
     class Meta:
