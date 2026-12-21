@@ -23,7 +23,7 @@ from linker.trackers.permissions import CanViewPositions
 
 from .constants import BUS_LOCATION
 from .models import ContactPerson, LoginToken, OrganizationMember, Team, TeamNote
-from .permissions import CanBoardBus
+from .permissions import CanBoardBus, CanManageTrackerPage
 from .serializers import (
     BasicTeamSerializer,
     ContactPersonSerializer,
@@ -31,6 +31,7 @@ from .serializers import (
     TeamNoteSerializer,
     TeamSafetyLogSerializer,
     TeamSerializer,
+    TeamTrackerPageSerializer,
     TeamWithNumberSerializer,
 )
 
@@ -140,6 +141,18 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
         previous = logs.exclude(location__iexact=BUS_LOCATION).first()
         team.team_safety_logs.create(created_by=user, location=previous.location if previous else '')
         return Response(status=204)
+
+    @action(
+        detail=True,
+        methods=['patch'],
+        url_path='tracker-page',
+        permission_classes=(IsAuthenticated, CanManageTrackerPage),
+    )
+    def tracker_page(self, request: Request, pk: int | None = None) -> Response:
+        serializer = TeamTrackerPageSerializer(self.get_object(), data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
 
 
 class OrganizationMemberViewSet(viewsets.ReadOnlyModelViewSet[OrganizationMember]):

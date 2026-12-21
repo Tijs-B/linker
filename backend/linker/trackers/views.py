@@ -17,6 +17,7 @@ from rest_framework.serializers import BaseSerializer
 from rest_framework.views import APIView
 
 from linker.people.models import OrganizationMember, Team
+from linker.people.serializers import TeamTrackerPageSerializer
 from linker.trackers.constants import TRACKER_OFFLINE_MINUTES, PositionSource
 from linker.trackers.models import Position, Tracker, TrackerLog
 from linker.trackers.permissions import CanViewHeatmap, CanViewPositions
@@ -79,12 +80,19 @@ class PhoneGpsPositionView(APIView):
             return Response({'detail': 'token required'}, status=status.HTTP_400_BAD_REQUEST)
         try:
             team = Team.objects.get(tracker_token=token)
-            return Response({'label': f'G{team.number:02d}'})
+            return Response({'label': f'G{team.number:02d}', **TeamTrackerPageSerializer(team).data})
         except Team.DoesNotExist:
             pass
         try:
             member = OrganizationMember.objects.get(tracker_token=token)
-            return Response({'label': member.name})
+            return Response(
+                {
+                    'label': member.name,
+                    'destination': None,
+                    'destination_message': '',
+                    'location_sharing_enabled': True,
+                }
+            )
         except OrganizationMember.DoesNotExist:
             pass
         return Response({'detail': 'Invalid token.'}, status=status.HTTP_404_NOT_FOUND)

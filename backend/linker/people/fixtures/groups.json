@@ -49,6 +49,7 @@
         ["add_team", "people", "team"],
         ["change_team", "people", "team"],
         ["delete_team", "people", "team"],
+        ["manage_tracker_page", "people", "team"],
         ["view_all_teams", "people", "team"],
         ["view_stats", "people", "team"],
         ["view_team", "people", "team"],

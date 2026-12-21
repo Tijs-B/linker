@@ -3,6 +3,7 @@ from typing import Any
 from django.utils.timezone import now
 from enumfields.drf import EnumField
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 from rest_framework_gis.fields import GeometryField
 
 from linker.people.models import OrganizationMember, Team
@@ -50,10 +51,14 @@ class PhoneGpsPositionSerializer(serializers.Serializer[Position]):
     def validate(self, data: dict[str, Any]) -> dict[str, Any]:
         token = data['token']
         try:
-            data['team'] = Team.objects.get(tracker_token=token)
-            return data
+            team = Team.objects.get(tracker_token=token)
         except Team.DoesNotExist:
             pass
+        else:
+            if not team.location_sharing_enabled:
+                raise PermissionDenied('Location sharing is disabled for this team.')
+            data['team'] = team
+            return data
         try:
             data['organization_member'] = OrganizationMember.objects.get(tracker_token=token)
             return data

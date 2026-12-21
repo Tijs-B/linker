@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from typing import Any
 from urllib.parse import urlencode
 
 from django.utils.timezone import now
@@ -72,6 +73,20 @@ class TeamSafetyLogSerializer(serializers.ModelSerializer[TeamSafetyLog]):
         fields = ['id', 'created', 'created_by', 'location']
 
 
+class TeamTrackerPageSerializer(serializers.ModelSerializer[Team]):
+    destination = GeometryField(precision=6, allow_null=True)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        destination = attrs.get('destination', self.instance.destination if self.instance else None)
+        if destination is None:
+            attrs['destination_message'] = ''
+        return attrs
+
+    class Meta:
+        model = Team
+        fields = ['destination', 'destination_message', 'location_sharing_enabled']
+
+
 class BasicTeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serializers.ModelSerializer[Team]):  # type: ignore[misc]
     name = serializers.SerializerMethodField('return_empty')
     chiro = serializers.SerializerMethodField('return_empty')
@@ -95,6 +110,7 @@ class BasicTeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, s
 
     class Meta:
         model = Team
+        read_only_fields = ['destination', 'destination_message', 'location_sharing_enabled']
         fields = [
             'id',
             'direction',
@@ -119,6 +135,9 @@ class BasicTeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, s
             'nb_members',
             'is_online',
             'tracker_url',
+            'destination',
+            'destination_message',
+            'location_sharing_enabled',
         ]
 
 
@@ -150,6 +169,7 @@ class TeamWithNumberSerializer(LocationSerializerMixin, EnumSupportSerializerMix
 
     class Meta:
         model = Team
+        read_only_fields = ['destination', 'destination_message', 'location_sharing_enabled']
         fields = [
             'id',
             'direction',
@@ -174,6 +194,9 @@ class TeamWithNumberSerializer(LocationSerializerMixin, EnumSupportSerializerMix
             'nb_members',
             'is_online',
             'tracker_url',
+            'destination',
+            'destination_message',
+            'location_sharing_enabled',
         ]
 
 
@@ -226,5 +249,14 @@ class TeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serial
             'nb_members',
             'is_online',
             'tracker_url',
+            'destination',
+            'destination_message',
+            'location_sharing_enabled',
         ]
-        read_only_fields = ['last_safety_location_updated_at', 'last_safety_location_updated_by']
+        read_only_fields = [
+            'last_safety_location_updated_at',
+            'last_safety_location_updated_by',
+            'destination',
+            'destination_message',
+            'location_sharing_enabled',
+        ]

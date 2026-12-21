@@ -2,8 +2,9 @@ from secrets import token_urlsafe
 from typing import Self
 
 from django.contrib.auth.models import User
+from django.contrib.gis.db import models
 from django.contrib.gis.measure import D
-from django.db import connection, models
+from django.db import connection
 from django.db.models import OuterRef, Q, Subquery
 from enumfields import EnumField
 
@@ -170,6 +171,11 @@ class Team(models.Model):
     chiro = models.CharField(max_length=100)
     tracker = models.OneToOneField(Tracker, on_delete=models.SET_NULL, blank=True, null=True)
     tracker_token = models.CharField(max_length=64, unique=True, default=_default_tracker_token)
+    destination = models.PointField(blank=True, null=True, help_text='Waar het team naartoe moet')
+    destination_message = models.CharField(max_length=200, blank=True)
+    location_sharing_enabled = models.BooleanField(
+        default=True, help_text='Het team kan zijn locatie delen via de tracker-pagina'
+    )
 
     objects = TeamQuerySet.as_manager()
 
@@ -180,6 +186,7 @@ class Team(models.Model):
             ('view_team_details', 'Can view team details'),
             ('view_team_number', 'Can view team number'),
             ('board_bus', 'Can mark a team as on the bus'),
+            ('manage_tracker_page', 'Can manage the tracker page of a team'),
         ]
 
     def __str__(self) -> str:
