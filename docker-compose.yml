@@ -87,6 +87,19 @@ services:
     ports:
       - '8064:8064'
 
+  routing:
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    volumes:
+      - ./map_data/valhalla:/custom_files
+    environment:
+      # Walking routes need neither admin areas nor time zones.
+      - build_admins=False
+      - build_time_zones=False
+      # Few teams need a route at the same time, and one thread keeps the build memory low.
+      - server_threads=1
+    ports:
+      - '8002:8002'
+
 volumes:
   postgis-data:
   heatmap-data:

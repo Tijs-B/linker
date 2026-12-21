@@ -118,6 +118,10 @@ export interface TeamTrackerPage {
   location_sharing_enabled: boolean;
 }
 
+export interface PhoneGpsInfo extends TeamTrackerPage {
+  label: string;
+}
+
 export interface OrganizationMember {
   id: number;
   tracker: number | null;

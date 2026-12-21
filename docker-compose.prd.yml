@@ -101,6 +101,19 @@ services:
     networks:
       - linker_net
 
+  routing:
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    volumes:
+      - ./map_data/valhalla:/custom_files
+    environment:
+      # Walking routes need neither admin areas nor time zones.
+      - build_admins=False
+      - build_time_zones=False
+      # Few teams need a route at the same time.
+      - server_threads=1
+    networks:
+      - linker_net
+
   nginx:
     build:
       context: .
@@ -113,6 +126,7 @@ services:
     depends_on:
       - linker
       - tiles
+      - routing
     labels:
       caddy: ${DOMAIN}
       caddy.reverse_proxy: "{{upstreams 80}}"

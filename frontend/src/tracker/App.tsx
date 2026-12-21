@@ -4,12 +4,15 @@ import distance from '@turf/distance';
 
 import logoUrl from '../assets/chirolink-vintage.svg';
 import { useCreatePhoneGpsPositionMutation, useGetPhoneGpsInfoQuery } from '../services/linker';
+import Attribution from './Attribution';
 
 const TrackerMap = lazy(() => import('./TrackerMap'));
+const NavigationView = lazy(() => import('./NavigationView'));
+
+// The coordination can change the destination and the sharing switch at any time.
+const INFO_POLLING_INTERVAL_MS = 30_000;
 
 const token = new URLSearchParams(window.location.search).get('token');
-
-type UploadResult = { ok: true; time: Date } | { ok: false; invalidToken: boolean; time: Date };
 
 const MIN_UPLOAD_INTERVAL_MS = 5_000;
 const MIN_UPLOAD_DISTANCE_M = 20;
@@ -29,12 +32,8 @@ function shouldUpload(last: GeolocationPosition | null, next: GeolocationPositio
   return moved >= MIN_UPLOAD_DISTANCE_M;
 }
 
-function formatCoordinate(value: number, positive: string, negative: string) {
-  return `${Math.abs(value).toFixed(5)}° ${value >= 0 ? positive : negative}`;
-}
-
-function formatTime(time: Date | number) {
-  return new Date(time).toLocaleTimeString('nl-BE');
+function accuracyLevel(meters: number) {
+  return meters < 20 ? 'good' : meters < 60 ? 'fair' : 'poor';
 }
 
 function Header({ label }: { label?: string }) {
@@ -50,15 +49,30 @@ export default function App() {
   const [active, setActive] = useState(false);
   const [position, setPosition] = useState<GeolocationPosition | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
-  const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
-  const [sentCount, setSentCount] = useState(0);
-  const watchId = useRef<number | null>(null);
-  const watchdogId = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [uploadError, setUploadError] = useState<'offline' | 'invalidToken' | null>(null);
   const lastUpload = useRef<GeolocationPosition | null>(null);
+  const latestPosition = useRef<GeolocationPosition | null>(null);
+  const activeRef = useRef(active);
   const anchorRef = useRef<HTMLDivElement>(null);
 
-  const { data: info } = useGetPhoneGpsInfoQuery(token ?? '', { skip: !token });
+  const { data: info, refetch: refetchInfo } = useGetPhoneGpsInfoQuery(token ?? '', {
+    skip: !token,
+    pollingInterval: INFO_POLLING_INTERVAL_MS,
+    refetchOnReconnect: true,
+  });
   const [createPosition] = useCreatePhoneGpsPositionMutation();
+
+  // Without info, for example for an invalid link, the page keeps its old behaviour.
+  const sharingAllowed = info?.location_sharing_enabled ?? true;
+  const [prevSharingAllowed, setPrevSharingAllowed] = useState(sharingAllowed);
+  if (sharingAllowed !== prevSharingAllowed) {
+    setPrevSharingAllowed(sharingAllowed);
+    if (!sharingAllowed) setActive(false);
+  }
+
+  const geoSupported = 'geolocation' in navigator;
+  // The navigation map needs the position, also when the team does not share it.
+  const watchGps = geoSupported && (active || Boolean(info?.destination));
 
   const upload = useCallback(
     async (pos: GeolocationPosition) => {
@@ -69,23 +83,21 @@ export default function App() {
           timestamp: new Date(pos.timestamp).toISOString(),
           point: { type: 'Point', coordinates: [pos.coords.longitude, pos.coords.latitude] },
         }).unwrap();
-        setSentCount((count) => count + 1);
-        setUploadResult({ ok: true, time: new Date() });
+        setUploadError(null);
       } catch (e: unknown) {
+        const { status, data } = e as { status?: unknown; data?: unknown };
+        if (status === 403) {
+          // The coordination turned sharing off; the new info switches the page.
+          refetchInfo();
+          return;
+        }
         const invalidToken =
-          typeof e === 'object' &&
-          e !== null &&
-          'status' in e &&
-          e.status === 400 &&
-          'data' in e &&
-          typeof e.data === 'object' &&
-          e.data !== null &&
-          'token' in e.data;
-        setUploadResult({ ok: false, invalidToken: Boolean(invalidToken), time: new Date() });
+          status === 400 && typeof data === 'object' && data !== null && 'token' in data;
+        setUploadError(invalidToken ? 'invalidToken' : 'offline');
         if (invalidToken) setActive(false);
       }
     },
-    [createPosition],
+    [createPosition, refetchInfo],
   );
 
   const uploadRef = useRef(upload);
@@ -94,29 +106,47 @@ export default function App() {
   }, [upload]);
 
   useEffect(() => {
-    if (!active) {
-      if (watchId.current !== null) {
-        navigator.geolocation.clearWatch(watchId.current);
-        watchId.current = null;
-      }
-      if (watchdogId.current !== null) {
-        clearTimeout(watchdogId.current);
-        watchdogId.current = null;
-      }
-      return;
+    activeRef.current = active;
+    lastUpload.current = null;
+    const latest = latestPosition.current;
+    if (active && latest && Date.now() - latest.timestamp < MAX_UPLOAD_INTERVAL_MS) {
+      lastUpload.current = latest;
+      uploadRef.current(latest);
+    }
+  }, [active]);
+
+  useEffect(() => {
+    // The normal rule can wait up to a minute, so send the current position as soon as possible.
+    function onOnline() {
+      const latest = latestPosition.current;
+      if (!activeRef.current || !latest) return;
+      lastUpload.current = latest;
+      uploadRef.current(latest);
+    }
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
+
+  useEffect(() => {
+    if (!watchGps) return;
+    let watchId: number | null = null;
+    let watchdogId: ReturnType<typeof setTimeout> | undefined;
+
+    function stopWatch() {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      clearTimeout(watchdogId);
     }
 
     function startWatch() {
-      if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
-      if (watchdogId.current !== null) clearTimeout(watchdogId.current);
-
-      watchId.current = navigator.geolocation.watchPosition(
+      stopWatch();
+      watchId = navigator.geolocation.watchPosition(
         (pos) => {
-          clearTimeout(watchdogId.current!);
-          watchdogId.current = setTimeout(startWatch, 15_000);
+          clearTimeout(watchdogId);
+          watchdogId = setTimeout(startWatch, 15_000);
+          latestPosition.current = pos;
           setPosition(pos);
           setGeoError(null);
-          if (shouldUpload(lastUpload.current, pos)) {
+          if (activeRef.current && shouldUpload(lastUpload.current, pos)) {
             lastUpload.current = pos;
             uploadRef.current(pos);
           }
@@ -134,33 +164,18 @@ export default function App() {
       );
     }
 
-    lastUpload.current = null;
     startWatch();
-
-    return () => {
-      if (watchId.current !== null) {
-        navigator.geolocation.clearWatch(watchId.current);
-        watchId.current = null;
-      }
-      if (watchdogId.current !== null) {
-        clearTimeout(watchdogId.current);
-        watchdogId.current = null;
-      }
-    };
-  }, [active, upload]);
+    return stopWatch;
+  }, [watchGps]);
 
   const onToggleActive = useCallback(() => {
-    if (active) {
-      setActive(false);
-      return;
+    if (!geoSupported) return;
+    if (!active) {
+      setGeoError(null);
+      setUploadError(null);
     }
-    if (!navigator.geolocation) {
-      setGeoError('Je browser ondersteunt geen locatie delen. Probeer een andere browser.');
-      return;
-    }
-    setGeoError(null);
-    setActive(true);
-  }, [active]);
+    setActive(!active);
+  }, [active, geoSupported]);
 
   if (!token) {
     return (
@@ -176,27 +191,56 @@ export default function App() {
     );
   }
 
-  const accuracy = position
-    ? position.coords.accuracy < 20
-      ? { level: 'good', label: 'Uitstekend' }
-      : position.coords.accuracy < 60
-        ? { level: 'fair', label: 'Redelijk' }
-        : { level: 'poor', label: 'Slecht' }
-    : null;
-
   const status = !active
-    ? 'Locatie delen staat uit'
-    : position
-      ? 'Live bij de Basisbitch'
-      : 'GPS zoeken…';
+    ? sharingAllowed
+      ? 'Locatie delen staat uit'
+      : 'Je locatie wordt niet gedeeld'
+    : uploadError === 'offline'
+      ? 'Geen verbinding'
+      : position
+        ? 'Live bij de Basisbitch'
+        : 'GPS zoeken…';
 
-  const uploadError =
-    uploadResult && !uploadResult.ok
-      ? uploadResult.invalidToken
-        ? 'Ongeldige link. Vraag een nieuwe link aan de Basisbitch.'
-        : `Kon je locatie niet doorsturen om ${formatTime(uploadResult.time)}.`
+  const uploadMessage =
+    uploadError === 'invalidToken'
+      ? 'Ongeldige link. Vraag een nieuwe link aan de Basisbitch.'
       : null;
-  const error = geoError ?? uploadError;
+  const error = geoSupported
+    ? (geoError ?? uploadMessage)
+    : 'Je browser ondersteunt geen locatie. Probeer een andere browser.';
+
+  if (info?.destination) {
+    return (
+      <Suspense>
+        <NavigationView
+          key={info.destination.coordinates.join(',')}
+          label={info.label}
+          destination={info.destination}
+          message={info.destination_message}
+          position={position}
+          canShare={sharingAllowed}
+          active={active}
+          status={status}
+          error={error}
+          onToggleActive={onToggleActive}
+        />
+      </Suspense>
+    );
+  }
+
+  if (!sharingAllowed) {
+    return (
+      <div className="page">
+        <Header label={info?.label} />
+        <main className="center">
+          <p className="idle">Hier is nu niets te doen.</p>
+        </main>
+        <p className="small-print">xoxo</p>
+      </div>
+    );
+  }
+
+  const fix = active ? position : null;
 
   return (
     <div className={`page ${active ? 'is-active' : ''}`}>
@@ -215,49 +259,25 @@ export default function App() {
       <main className="center">
         <div className="map" ref={anchorRef}>
           <button className="btn-toggle" onClick={onToggleActive} aria-pressed={active}>
-            {active ? 'Stop' : 'Start'}
+            {active ? 'Stop delen' : 'Deel locatie'}
           </button>
         </div>
+
+        <p className="live-status">
+          {fix && <span className={`dot ${accuracyLevel(fix.coords.accuracy)}`} />}
+          {status}
+          {fix && <span className="live-precision">±{fix.coords.accuracy.toFixed(0)} m</span>}
+        </p>
 
         {error && <div className="banner">{error}</div>}
       </main>
 
-      <footer className="footer">
-        <section className="card">
-          <p className="status">{status}</p>
-          <p className="coords">
-            {position
-              ? `${formatCoordinate(position.coords.latitude, 'N', 'Z')}  ${formatCoordinate(position.coords.longitude, 'O', 'W')}`
-              : '–'}
-          </p>
-          <dl className="legend">
-            <div>
-              <dt>Precisie</dt>
-              {position && accuracy ? (
-                <dd title={accuracy.label}>
-                  <span className={`dot ${accuracy.level}`} />±{position.coords.accuracy.toFixed(0)}{' '}
-                  m
-                </dd>
-              ) : (
-                <dd>–</dd>
-              )}
-            </div>
-            <div>
-              <dt>Update</dt>
-              <dd>{position ? formatTime(position.timestamp) : '–'}</dd>
-            </div>
-            <div>
-              <dt>Verstuurd</dt>
-              <dd>{sentCount}×</dd>
-            </div>
-          </dl>
-        </section>
-        <p className="small-print">xoxo</p>
-        <p className={`small-print attribution ${position ? '' : 'is-empty'}`}>
-          <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>{' '}
-          <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
-        </p>
-      </footer>
+      <p className="small-print">xoxo</p>
+      {position && (
+        <div className="page-attribution">
+          <Attribution />
+        </div>
+      )}
     </div>
   );
 }

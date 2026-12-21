@@ -130,7 +130,12 @@ export default defineConfig(({ mode }) => {
           target: process.env.VITE_TILES_URL,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/tiles/, ''),
-        }
+        },
+        '/routing': {
+          target: process.env.VITE_ROUTING_URL,
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/routing/, ''),
+        },
       },
     },
   };

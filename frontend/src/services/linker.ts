@@ -17,6 +17,7 @@ import type {
   MapNote,
   Notification,
   OrganizationMember,
+  PhoneGpsInfo,
   Position,
   Stats,
   Team,
@@ -269,7 +270,7 @@ export const linkerApi = createApi({
       }),
       invalidatesTags: ['Team'],
     }),
-    getPhoneGpsInfo: build.query<{ label: string }, string>({
+    getPhoneGpsInfo: build.query<PhoneGpsInfo, string>({
       query: (token) => `/phone-gps/?token=${encodeURIComponent(token)}`,
     }),
     createPhoneGpsPosition: build.mutation<void, CreatePhoneGpsPosition>({

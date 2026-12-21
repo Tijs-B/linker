@@ -2,51 +2,76 @@ import { Layer, Source } from 'react-map-gl/maplibre';
 
 import { deepPurple } from '@mui/material/colors';
 
-import { featureCollection, lineString, point } from '@turf/helpers';
+import { featureCollection, point } from '@turf/helpers';
 import type { LineString, Point } from 'geojson';
 
 import { useGetUserQuery } from '../../services/linker.ts';
+import type { Team } from '../../services/types.ts';
 import { selectSelectedTeam, useAppSelector } from '../../store';
-
-const EMPTY = featureCollection([]);
+import { routeLines, useWalkingRoute } from '../../utils/walkingRoute.ts';
 
 export default function DestinationLayer({ visible }: { visible: boolean }) {
   const selectedTeam = useAppSelector(selectSelectedTeam);
   const { data: user } = useGetUserQuery();
   const canManageTrackerPage = Boolean(user?.permissions.includes('manage_tracker_page'));
-  const destination = canManageTrackerPage ? selectedTeam?.destination : null;
-  const start = selectedTeam?.last_position_point;
+  const destination = selectedTeam?.destination;
 
-  const data = destination
-    ? featureCollection<Point | LineString>([
-        point(destination.coordinates),
-        ...(start ? [lineString([start.coordinates, destination.coordinates])] : []),
-      ])
-    : EMPTY;
-  const visibility = visible && destination ? 'visible' : 'none';
+  if (!visible || !canManageTrackerPage || !selectedTeam || !destination) {
+    return null;
+  }
+  return (
+    <TeamDestination
+      key={`${selectedTeam.id}:${destination.coordinates.join(',')}`}
+      team={selectedTeam}
+      destination={destination}
+    />
+  );
+}
+
+function TeamDestination({ team, destination }: { team: Team; destination: Point }) {
+  const start = team.last_position_point?.coordinates ?? null;
+  const route = useWalkingRoute(start, destination.coordinates);
+  const data = featureCollection<Point | LineString>([
+    ...routeLines(start, destination.coordinates, route),
+    point(destination.coordinates, { kind: 'destination' }),
+  ]);
 
   return (
     <Source data={data} type="geojson">
       <Layer
+        id="destination-route-casing"
+        beforeId="trackers"
+        type="line"
+        filter={['==', ['get', 'kind'], 'route']}
+        layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        paint={{ 'line-color': '#fff', 'line-width': 7 }}
+      />
+      <Layer
+        id="destination-route"
+        beforeId="trackers"
+        type="line"
+        filter={['==', ['get', 'kind'], 'route']}
+        layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        paint={{ 'line-color': deepPurple[500], 'line-width': 4 }}
+      />
+      <Layer
         id="destination-line"
         beforeId="trackers"
         type="line"
-        filter={['==', ['geometry-type'], 'LineString']}
+        filter={['==', ['get', 'kind'], 'direct']}
         paint={{ 'line-color': deepPurple[500], 'line-width': 3, 'line-dasharray': [2, 2] }}
-        layout={{ visibility }}
       />
       <Layer
         id="destination-point"
         beforeId="trackers"
         type="circle"
-        filter={['==', ['geometry-type'], 'Point']}
+        filter={['==', ['get', 'kind'], 'destination']}
         paint={{
           'circle-radius': 8,
           'circle-color': '#fff',
           'circle-stroke-width': 4,
           'circle-stroke-color': deepPurple[500],
         }}
-        layout={{ visibility }}
       />
     </Source>
   );
