@@ -111,6 +111,13 @@ export default defineConfig(({ mode }) => {
           main: resolve(__dirname, 'index.html'),
           tracker: resolve(__dirname, 'tracker.html'),
         },
+        output: {
+          codeSplitting: {
+            // Without this group, Rolldown puts its runtime helpers into the MapLibre chunk,
+            // so the tracker page downloads MapLibre on load, also when it loads the map lazily.
+            groups: [{ name: 'maplibre-gl', test: /node_modules[\\/]maplibre-gl/ }],
+          },
+        },
       },
     },
     server: {

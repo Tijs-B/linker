@@ -21,4 +21,9 @@ export const contourUrl = demSource.contourProtocolUrl({
   overzoom: 1,
 });
 
+export const lowZoomContourUrl = demSource.contourProtocolUrl({
+  thresholds: { 12: [10, 100] },
+  overzoom: 1,
+});
+
 export const demUrl = demSource.sharedDemProtocolUrl;

@@ -1,20 +1,61 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 
+import distance from '@turf/distance';
+
+import logoUrl from '../assets/chirolink-vintage.svg';
 import { useCreatePhoneGpsPositionMutation, useGetPhoneGpsInfoQuery } from '../services/linker';
+
+const TrackerMap = lazy(() => import('./TrackerMap'));
 
 const token = new URLSearchParams(window.location.search).get('token');
 
-type UploadResult =
-  { ok: true; time: Date; count: number } | { ok: false; invalidToken: boolean; time: Date };
+type UploadResult = { ok: true; time: Date } | { ok: false; invalidToken: boolean; time: Date };
+
+const MIN_UPLOAD_INTERVAL_MS = 5_000;
+const MIN_UPLOAD_DISTANCE_M = 20;
+// Also upload when standing still, so the tracker does not show as offline.
+const MAX_UPLOAD_INTERVAL_MS = 60_000;
+
+function shouldUpload(last: GeolocationPosition | null, next: GeolocationPosition) {
+  if (!last) return true;
+  const elapsed = next.timestamp - last.timestamp;
+  if (elapsed >= MAX_UPLOAD_INTERVAL_MS) return true;
+  if (elapsed < MIN_UPLOAD_INTERVAL_MS) return false;
+  const moved = distance(
+    [last.coords.longitude, last.coords.latitude],
+    [next.coords.longitude, next.coords.latitude],
+    { units: 'meters' },
+  );
+  return moved >= MIN_UPLOAD_DISTANCE_M;
+}
+
+function formatCoordinate(value: number, positive: string, negative: string) {
+  return `${Math.abs(value).toFixed(5)}° ${value >= 0 ? positive : negative}`;
+}
+
+function formatTime(time: Date | number) {
+  return new Date(time).toLocaleTimeString('nl-BE');
+}
+
+function Header({ label }: { label?: string }) {
+  return (
+    <header className="header">
+      <img className="logo" src={logoUrl} alt="Chirolink" width="240" height="154" />
+      {label && <h1 className="tracker-label">{label}</h1>}
+    </header>
+  );
+}
 
 export default function App() {
   const [active, setActive] = useState(false);
   const [position, setPosition] = useState<GeolocationPosition | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
-  const uploadCount = useRef(0);
+  const [sentCount, setSentCount] = useState(0);
   const watchId = useRef<number | null>(null);
   const watchdogId = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastUpload = useRef<GeolocationPosition | null>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
 
   const { data: info } = useGetPhoneGpsInfoQuery(token ?? '', { skip: !token });
   const [createPosition] = useCreatePhoneGpsPositionMutation();
@@ -28,8 +69,8 @@ export default function App() {
           timestamp: new Date(pos.timestamp).toISOString(),
           point: { type: 'Point', coordinates: [pos.coords.longitude, pos.coords.latitude] },
         }).unwrap();
-        uploadCount.current += 1;
-        setUploadResult({ ok: true, time: new Date(), count: uploadCount.current });
+        setSentCount((count) => count + 1);
+        setUploadResult({ ok: true, time: new Date() });
       } catch (e: unknown) {
         const invalidToken =
           typeof e === 'object' &&
@@ -75,7 +116,10 @@ export default function App() {
           watchdogId.current = setTimeout(startWatch, 15_000);
           setPosition(pos);
           setGeoError(null);
-          uploadRef.current(pos);
+          if (shouldUpload(lastUpload.current, pos)) {
+            lastUpload.current = pos;
+            uploadRef.current(pos);
+          }
         },
         (err) => {
           if (err.code === err.PERMISSION_DENIED) {
@@ -90,6 +134,7 @@ export default function App() {
       );
     }
 
+    lastUpload.current = null;
     startWatch();
 
     return () => {
@@ -120,70 +165,99 @@ export default function App() {
   if (!token) {
     return (
       <div className="page">
-        <h1>📍 Locatie delen</h1>
-        <div className="banner error">
-          Deze link is ongeldig. Vraag een nieuwe link aan de Basisbitch.
-        </div>
-        <p className="xoxo">xoxo</p>
+        <Header />
+        <main className="center">
+          <div className="banner">
+            Deze link is ongeldig. Vraag een nieuwe link aan de Basisbitch.
+          </div>
+        </main>
+        <p className="small-print">xoxo</p>
       </div>
     );
   }
 
-  const accuracyLabel = position
+  const accuracy = position
     ? position.coords.accuracy < 20
-      ? '🟢 Uitstekend'
+      ? { level: 'good', label: 'Uitstekend' }
       : position.coords.accuracy < 60
-        ? '🟡 Redelijk'
-        : '🔴 Slecht'
+        ? { level: 'fair', label: 'Redelijk' }
+        : { level: 'poor', label: 'Slecht' }
     : null;
 
+  const status = !active
+    ? 'Locatie delen staat uit'
+    : position
+      ? 'Live bij de Basisbitch'
+      : 'GPS zoeken…';
+
+  const uploadError =
+    uploadResult && !uploadResult.ok
+      ? uploadResult.invalidToken
+        ? 'Ongeldige link. Vraag een nieuwe link aan de Basisbitch.'
+        : `Kon je locatie niet doorsturen om ${formatTime(uploadResult.time)}.`
+      : null;
+  const error = geoError ?? uploadError;
+
   return (
-    <div className="page">
-      <h1>📍 Locatie delen</h1>
-      {info && <p className="tracker-label">{info.label}</p>}
-      <p className="subtitle">Druk op de knop en de Basisbitch ziet waar je bent.</p>
-
-      <button className={`btn-toggle ${active ? 'stop' : 'start'}`} onClick={onToggleActive}>
-        {active ? '🛑 Stop met delen' : '📡 Deel mijn locatie'}
-      </button>
-
-      <div className="status-row">
-        <span className={`dot ${active ? 'active' : ''}`} />
-        <span>
-          {active ? 'Bezig met doorsturen naar de Basisbitch…' : 'Locatie delen staat uit'}
-        </span>
-      </div>
-
-      {geoError && <div className="banner error">⚠️ {geoError}</div>}
-
-      {uploadResult && !geoError && (
-        <div className={`banner ${uploadResult.ok ? 'ok' : 'error'}`}>
-          {uploadResult.ok
-            ? `✅ Locatie doorgestuurd! (${uploadResult.count}× gestuurd, laatste om ${uploadResult.time.toLocaleTimeString('nl-BE')})`
-            : uploadResult.invalidToken
-              ? `❌ Ongeldige link. Vraag een nieuwe link aan de Basisbitch.`
-              : `❌ Oeps! Kon je locatie niet doorsturen om ${uploadResult.time.toLocaleTimeString('nl-BE')}. Probeer opnieuw.`}
-        </div>
-      )}
-
+    <div className={`page ${active ? 'is-active' : ''}`}>
       {position && (
-        <div className="info-table">
-          <div className="info-row">
-            <span className="label">Nauwkeurigheid</span>
-            <span className="value">
-              {accuracyLabel} (±{position.coords.accuracy.toFixed(0)} m)
-            </span>
-          </div>
-          <div className="info-row">
-            <span className="label">Laatste update</span>
-            <span className="value">
-              {new Date(position.timestamp).toLocaleTimeString('nl-BE')}
-            </span>
-          </div>
-        </div>
+        <Suspense>
+          <TrackerMap
+            longitude={position.coords.longitude}
+            latitude={position.coords.latitude}
+            anchor={anchorRef}
+          />
+        </Suspense>
       )}
 
-      <p className="xoxo">xoxo</p>
+      <Header label={info?.label} />
+
+      <main className="center">
+        <div className="map" ref={anchorRef}>
+          <button className="btn-toggle" onClick={onToggleActive} aria-pressed={active}>
+            {active ? 'Stop' : 'Start'}
+          </button>
+        </div>
+
+        {error && <div className="banner">{error}</div>}
+      </main>
+
+      <footer className="footer">
+        <section className="card">
+          <p className="status">{status}</p>
+          <p className="coords">
+            {position
+              ? `${formatCoordinate(position.coords.latitude, 'N', 'Z')}  ${formatCoordinate(position.coords.longitude, 'O', 'W')}`
+              : '–'}
+          </p>
+          <dl className="legend">
+            <div>
+              <dt>Precisie</dt>
+              {position && accuracy ? (
+                <dd title={accuracy.label}>
+                  <span className={`dot ${accuracy.level}`} />±{position.coords.accuracy.toFixed(0)}{' '}
+                  m
+                </dd>
+              ) : (
+                <dd>–</dd>
+              )}
+            </div>
+            <div>
+              <dt>Update</dt>
+              <dd>{position ? formatTime(position.timestamp) : '–'}</dd>
+            </div>
+            <div>
+              <dt>Verstuurd</dt>
+              <dd>{sentCount}×</dd>
+            </div>
+          </dl>
+        </section>
+        <p className="small-print">xoxo</p>
+        <p className={`small-print attribution ${position ? '' : 'is-empty'}`}>
+          <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>{' '}
+          <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+        </p>
+      </footer>
     </div>
   );
 }

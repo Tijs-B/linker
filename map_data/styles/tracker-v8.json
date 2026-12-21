@@ -1,0 +1,79 @@
+{
+  "version": 8,
+  "name": "Tracker",
+  "sources": {
+    "openmaptiles": {
+      "type": "vector",
+      "url": "/openmaptiles",
+      "encoding": "mlt",
+      "maxzoom": 12
+    }
+  },
+  "layers": [
+    {
+      "id": "landuse",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landuse",
+      "filter": ["match", ["get", "class"], ["residential", "suburb", "neighbourhood", "industrial", "commercial"], true, false],
+      "paint": { "fill-color": "#e9e5dc" }
+    },
+    {
+      "id": "green",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landcover",
+      "filter": ["match", ["get", "class"], ["wood", "grass", "wetland"], true, false],
+      "paint": { "fill-color": "#dfddd0" }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "park",
+      "paint": { "fill-color": "#dfddd0" }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "water",
+      "filter": ["!=", ["get", "brunnel"], "tunnel"],
+      "paint": { "fill-color": "#cfd2d1" }
+    },
+    {
+      "id": "waterway",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "waterway",
+      "filter": ["!=", ["get", "brunnel"], "tunnel"],
+      "paint": { "line-color": "#cfd2d1", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 15, 2] }
+    },
+    {
+      "id": "road_minor",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "filter": ["match", ["get", "class"], ["minor", "service"], true, false],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "#111111",
+        "line-opacity": 0.15,
+        "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 12, 0.5, 16, 4]
+      }
+    },
+    {
+      "id": "road_major",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "filter": ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary"], true, false],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "#111111",
+        "line-opacity": 0.3,
+        "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 8, 0.5, 16, 7]
+      }
+    }
+  ]
+}

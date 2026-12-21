@@ -265,6 +265,8 @@ export const linkerApi = createApi({
         url: '/phone-gps/',
         method: 'POST',
         body: position,
+        // The position matters more than the map tiles that the tracker page loads at the same time.
+        priority: 'high',
       }),
     }),
     deleteTeamNote: build.mutation<void, number>({
