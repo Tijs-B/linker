@@ -26,6 +26,7 @@ import { itemColor } from '../../theme/colors.ts';
 import { generateAllIcons } from '../../utils/icons.ts';
 import BackgroundLayers from './BackgroundLayers.tsx';
 import CustomOverlay from './CustomOverlay.tsx';
+import DestinationLayer from './DestinationLayer.tsx';
 import MapNoteLayer from './MapNoteLayer.tsx';
 import MapPadding from './MapPadding.tsx';
 import TrackerHistoryLayer from './TrackerHistoryLayer.tsx';
@@ -200,6 +201,7 @@ export default function MainMap({
           trackersClickable={!creatingMarker}
         />
         <TrackerHistoryLayer visible={!showHeatmap} />
+        <DestinationLayer visible={!showHeatmap} />
 
         <NavigationControl />
         <GeolocateControl trackUserLocation positionOptions={{ enableHighAccuracy: true }} />

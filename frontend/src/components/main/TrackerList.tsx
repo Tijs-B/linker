@@ -3,6 +3,8 @@ import { List } from 'react-window';
 import { type RowComponentProps } from 'react-window';
 
 import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
+import LocationDisabledIcon from '@mui/icons-material/LocationDisabled';
+import NearMeIcon from '@mui/icons-material/NearMe';
 import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
 import RunningWithErrorsIcon from '@mui/icons-material/RunningWithErrors';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
@@ -15,6 +17,7 @@ import {
   ListItemText,
   Tooltip,
 } from '@mui/material';
+import { deepPurple } from '@mui/material/colors';
 
 import {
   useGetBasisQuery,
@@ -49,6 +52,7 @@ interface TrackerRowProps {
   onItemClick: (item: Team | OrganizationMember) => void;
   safetyStatus: (location: string | null) => SafetyStatus;
   etas: Record<number, TeamEta> | undefined;
+  showTrackerPage: boolean;
 }
 
 const TrackerRow = ({
@@ -58,6 +62,7 @@ const TrackerRow = ({
   onItemClick,
   safetyStatus,
   etas,
+  showTrackerPage,
 }: RowComponentProps<TrackerRowProps>) => {
   const item = items[index];
   const eta = 'member_type' in item ? undefined : etas?.[item.id];
@@ -99,7 +104,11 @@ const TrackerRow = ({
     if (item.isOnline) {
       return null;
     }
-    return <WifiOffIcon fontSize="small" sx={{ mr: 1 }} />;
+    return (
+      <Tooltip title="Geen recente positie">
+        <WifiOffIcon fontSize="small" sx={{ mr: 1 }} />
+      </Tooltip>
+    );
   }, [items, index]);
 
   const callIcon = useMemo(() => {
@@ -140,6 +149,18 @@ const TrackerRow = ({
               sx={{ mr: 1 }}
             />
           )}
+          {showTrackerPage && 'destination' in item && item.destination && (
+            <Tooltip title="Bestemming ingesteld">
+              <NearMeIcon fontSize="small" sx={{ mr: 1, color: deepPurple[500] }} />
+            </Tooltip>
+          )}
+          {showTrackerPage &&
+            'location_sharing_enabled' in item &&
+            !item.location_sharing_enabled && (
+              <Tooltip title="Locatie delen uit">
+                <LocationDisabledIcon fontSize="small" color="warning" sx={{ mr: 1 }} />
+              </Tooltip>
+            )}
           {offlineIcon}
           {safeChip}
         </ListItemButton>
@@ -234,7 +255,13 @@ export default function TrackerList({ members, teams, onItemClick }: TrackerList
       rowCount={items.length}
       rowComponent={TrackerRow}
       rowHeight={60}
-      rowProps={{ items, onItemClick, safetyStatus, etas }}
+      rowProps={{
+        items,
+        onItemClick,
+        safetyStatus,
+        etas,
+        showTrackerPage: Boolean(user?.permissions.includes('manage_tracker_page')),
+      }}
     />
   );
 }

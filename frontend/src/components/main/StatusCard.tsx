@@ -9,8 +9,13 @@ import DirectionsIcon from '@mui/icons-material/Directions';
 import EditLocationAltIcon from '@mui/icons-material/EditLocationAlt';
 import HistoryIcon from '@mui/icons-material/History';
 import InfoIcon from '@mui/icons-material/Info';
+import LocationDisabledIcon from '@mui/icons-material/LocationDisabled';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import NearMeIcon from '@mui/icons-material/NearMe';
+import NearMeDisabledIcon from '@mui/icons-material/NearMeDisabled';
 import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
 import RunningWithErrorsIcon from '@mui/icons-material/RunningWithErrors';
+import ShareLocationIcon from '@mui/icons-material/ShareLocation';
 import StarIcon from '@mui/icons-material/Star';
 import {
   Alert,
@@ -18,11 +23,14 @@ import {
   CardActions,
   CardContent,
   CardHeader,
+  Chip,
+  Divider,
   IconButton,
   ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -30,6 +38,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { deepPurple } from '@mui/material/colors';
 
 import { css } from '@emotion/react';
 
@@ -38,8 +47,9 @@ import {
   useGetFichesQuery,
   useGetStatsQuery,
   useGetUserQuery,
+  useUpdateTeamTrackerPageMutation,
 } from '../../services/linker.ts';
-import type { Team } from '../../services/types.ts';
+import { PositionSource, type Team } from '../../services/types.ts';
 import {
   selectSelectedItem,
   selectSelectedMember,
@@ -72,6 +82,40 @@ const cell = css`
   padding-right: 0;
 `;
 
+function SharingChip({ team }: { team: Team }) {
+  if (!team.location_sharing_enabled) {
+    return (
+      <Chip
+        size="small"
+        color="warning"
+        icon={<LocationDisabledIcon />}
+        label="Delen uit"
+        title="Het team kan zijn locatie niet delen"
+      />
+    );
+  }
+  if (team.is_online && team.last_position_source === PositionSource.PHONE_GPS) {
+    return (
+      <Chip
+        size="small"
+        color="success"
+        icon={<ShareLocationIcon />}
+        label="Deelt live"
+        title="Er komen posities van de tracker-pagina binnen"
+      />
+    );
+  }
+  return (
+    <Chip
+      size="small"
+      variant="outlined"
+      icon={<ShareLocationIcon />}
+      label="Mag delen"
+      title="Het team mag zijn locatie delen, maar deelt nu niet"
+    />
+  );
+}
+
 function TeamRows({ team }: { team: Team }) {
   const { data: checkpointLogs } = useGetCheckpointLogsQuery();
   const { data: fiches } = useGetFichesQuery();
@@ -79,6 +123,7 @@ function TeamRows({ team }: { team: Team }) {
   const { data: stats } = useGetStatsQuery(undefined, {
     skip: !user || !user.permissions.includes('view_stats'),
   });
+  const [updateTeamTrackerPage] = useUpdateTeamTrackerPageMutation();
 
   const lastCheckpointLog = checkpointLogs && getLastCheckpointLog(team.id, checkpointLogs);
   const fiche = lastCheckpointLog && fiches && fiches.entities[lastCheckpointLog.fiche];
@@ -86,9 +131,37 @@ function TeamRows({ team }: { team: Team }) {
   const canViewStats = Boolean(user && user.permissions.includes('view_stats'));
   const canViewTeamDetails = Boolean(user && user.permissions.includes('view_team_details'));
   const teamEta = useTeamEtas()?.[team.id];
+  const canManageTrackerPage = Boolean(user && user.permissions.includes('manage_tracker_page'));
 
   return (
     <>
+      {canManageTrackerPage && (
+        <TableRow>
+          <TableCell css={cell}>
+            <Typography variant="body2">Tracker-pagina</Typography>
+          </TableCell>
+          <TableCell css={cell}>
+            <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+              <SharingChip team={team} />
+              {team.destination && (
+                <Chip
+                  size="small"
+                  icon={<NearMeIcon />}
+                  label={team.destination_message || 'Bestemming'}
+                  title={team.destination_message || undefined}
+                  onDelete={() => updateTeamTrackerPage({ teamId: team.id, destination: null })}
+                  sx={{
+                    maxWidth: 200,
+                    bgcolor: deepPurple[50],
+                    color: deepPurple[900],
+                    '& .MuiChip-icon': { color: deepPurple[500] },
+                  }}
+                />
+              )}
+            </Stack>
+          </TableCell>
+        </TableRow>
+      )}
       {canViewTeamDetails && (
         <TableRow>
           <TableCell css={cell}>
@@ -180,39 +253,134 @@ function TeamCallButton({ team, warning }: { team: Team; warning: boolean }) {
   );
 }
 
-function CopyTrackerUrlButton({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
-  const [hovered, setHovered] = useState(false);
+interface MoreActionsMenuProps {
+  trackerUrl: string | null;
+  managedTeam: Team | null;
+  onStartDestinationCreation: () => void;
+  isCreatingDestination: boolean;
+}
 
-  const handleClick = useCallback(() => {
-    navigator.clipboard.writeText(url).then(() => {
+function MoreActionsMenu({
+  trackerUrl,
+  managedTeam,
+  onStartDestinationCreation,
+  isCreatingDestination,
+}: MoreActionsMenuProps) {
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [updateTeamTrackerPage] = useUpdateTeamTrackerPageMutation();
+  const onClose = useCallback(() => setAnchorEl(null), []);
+
+  const onCopy = useCallback(() => {
+    if (!trackerUrl) return;
+    navigator.clipboard.writeText(trackerUrl).then(() => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => {
+        setAnchorEl(null);
+        setCopied(false);
+      }, 1000);
     });
-  }, [url]);
+  }, [trackerUrl]);
+
+  const onDestination = useCallback(() => {
+    setAnchorEl(null);
+    onStartDestinationCreation();
+  }, [onStartDestinationCreation]);
+
+  const onUpdate = useCallback(
+    (changes: Parameters<typeof updateTeamTrackerPage>[0]) => {
+      setAnchorEl(null);
+      updateTeamTrackerPage(changes);
+    },
+    [updateTeamTrackerPage],
+  );
+
+  if (!trackerUrl && !managedTeam) {
+    return null;
+  }
 
   return (
-    <Tooltip
-      title={copied ? 'Gekopieerd!' : 'Kopieer tracker URL'}
-      open={copied || hovered}
-      onOpen={() => setHovered(true)}
-      onClose={() => setHovered(false)}
-    >
-      <IconButton onClick={handleClick} color={copied ? 'success' : 'default'}>
-        {copied ? <CheckIcon /> : <SmartphoneLocationPinIcon />}
-      </IconButton>
-    </Tooltip>
+    <>
+      <Tooltip title="Meer acties">
+        <IconButton
+          onClick={(event) => setAnchorEl(event.currentTarget)}
+          color={isCreatingDestination ? 'primary' : 'default'}
+        >
+          <MoreVertIcon />
+        </IconButton>
+      </Tooltip>
+      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={onClose}>
+        {trackerUrl && (
+          <MenuItem onClick={onCopy}>
+            <ListItemIcon>
+              {copied ? <CheckIcon color="success" /> : <SmartphoneLocationPinIcon />}
+            </ListItemIcon>
+            <ListItemText>{copied ? 'Gekopieerd!' : 'Tracker-link kopiëren'}</ListItemText>
+          </MenuItem>
+        )}
+        {trackerUrl && managedTeam && <Divider />}
+        {managedTeam && (
+          <MenuItem onClick={onDestination}>
+            <ListItemIcon>
+              <NearMeIcon color={isCreatingDestination ? 'primary' : undefined} />
+            </ListItemIcon>
+            <ListItemText>
+              {isCreatingDestination
+                ? 'Bestemming kiezen stoppen'
+                : managedTeam.destination
+                  ? 'Bestemming wijzigen'
+                  : 'Bestemming instellen'}
+            </ListItemText>
+          </MenuItem>
+        )}
+        {managedTeam?.destination && (
+          <MenuItem onClick={() => onUpdate({ teamId: managedTeam.id, destination: null })}>
+            <ListItemIcon>
+              <NearMeDisabledIcon />
+            </ListItemIcon>
+            <ListItemText>Bestemming verwijderen</ListItemText>
+          </MenuItem>
+        )}
+        {managedTeam && (
+          <MenuItem
+            onClick={() =>
+              onUpdate({
+                teamId: managedTeam.id,
+                location_sharing_enabled: !managedTeam.location_sharing_enabled,
+              })
+            }
+          >
+            <ListItemIcon>
+              {managedTeam.location_sharing_enabled ? (
+                <LocationDisabledIcon />
+              ) : (
+                <ShareLocationIcon />
+              )}
+            </ListItemIcon>
+            <ListItemText>
+              {managedTeam.location_sharing_enabled
+                ? 'Locatie delen uitzetten'
+                : 'Locatie delen aanzetten'}
+            </ListItemText>
+          </MenuItem>
+        )}
+      </Menu>
+    </>
   );
 }
 
 interface StatusCardProps {
   onStartTrackerLogCreation: () => void;
   isCreatingTrackerLog: boolean;
+  onStartDestinationCreation: () => void;
+  isCreatingDestination: boolean;
 }
 
 export default function StatusCard({
   onStartTrackerLogCreation,
   isCreatingTrackerLog,
+  onStartDestinationCreation,
+  isCreatingDestination,
 }: StatusCardProps) {
   const dispatch = useAppDispatch();
   const selectedTracker = useAppSelector(selectSelectedTracker);
@@ -232,6 +400,7 @@ export default function StatusCard({
   const canViewTeamDetails = Boolean(user && user.permissions.includes('view_team_details'));
   const canViewTrackerLogs = Boolean(user && user.permissions.includes('view_trackerlog'));
   const canAddTrackerLog = Boolean(user && user.permissions.includes('add_trackerlog'));
+  const canManageTrackerPage = Boolean(user && user.permissions.includes('manage_tracker_page'));
 
   return (
     <MainCard sx={{ width: '360px' }}>
@@ -309,10 +478,6 @@ export default function StatusCard({
           </Tooltip>
         )}
 
-        {canAddTrackerLog && selectedItem?.tracker_url && (
-          <CopyTrackerUrlButton url={selectedItem.tracker_url} />
-        )}
-
         {selectedMember && (
           <>
             <Tooltip title="Bellen">
@@ -340,6 +505,13 @@ export default function StatusCard({
             </IconButton>
           </Tooltip>
         )}
+
+        <MoreActionsMenu
+          trackerUrl={(canAddTrackerLog && selectedItem?.tracker_url) || null}
+          managedTeam={(canManageTrackerPage && selectedTeam) || null}
+          onStartDestinationCreation={onStartDestinationCreation}
+          isCreatingDestination={isCreatingDestination}
+        />
       </CardActions>
     </MainCard>
   );

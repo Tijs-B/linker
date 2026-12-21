@@ -107,6 +107,15 @@ export interface Team {
   last_position_source: PositionSource | null;
   is_online: boolean;
   tracker_url: string | null;
+  destination: Point | null;
+  destination_message: string;
+  location_sharing_enabled: boolean;
+}
+
+export interface TeamTrackerPage {
+  destination: Point | null;
+  destination_message: string;
+  location_sharing_enabled: boolean;
 }
 
 export interface OrganizationMember {

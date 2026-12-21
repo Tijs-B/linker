@@ -17,6 +17,7 @@ import HistoryCard from '../components/main/HistoryCard';
 import MainToolbar from '../components/main/MainToolbar';
 import NotificationList from '../components/main/NotificationList.tsx';
 import StatusCard from '../components/main/StatusCard';
+import TeamDestinationDialog from '../components/main/TeamDestinationDialog.tsx';
 import TrackerList from '../components/main/TrackerList.tsx';
 import MainMap from '../components/map/MainMap';
 import {
@@ -32,6 +33,13 @@ import { Direction } from '../services/types.ts';
 import { trackersActions, useAppDispatch, useAppSelector } from '../store/index.ts';
 import { SafetyStatus, useSafetyStatus } from '../utils/safety.ts';
 
+type MarkerKind = 'mapNote' | 'tracker' | 'destination';
+
+// A second click on the same tool stops it; another tool cannot start while one is active.
+function toggleMarker(kind: MarkerKind) {
+  return (value: MarkerKind | null) => (value === kind ? null : (value ?? kind));
+}
+
 export default function MainPage() {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -40,9 +48,10 @@ export default function MainPage() {
   const [listOpen, setListOpen] = useState(desktop);
   const [showNotifications, setShowNotifications] = useState(false);
   const networkErrorNotificationId = useRef<SnackbarKey | null>(null);
-  const [creatingMarker, setCreatingMarker] = useState<'mapNote' | 'tracker' | null>(null);
+  const [creatingMarker, setCreatingMarker] = useState<MarkerKind | null>(null);
   const [mapNoteLngLat, setMapNoteLngLat] = useState<LngLat | null>(null);
   const [trackerLogLngLat, setTrackerLogLngLat] = useState<LngLat | null>(null);
+  const [destinationLngLat, setDestinationLngLat] = useState<LngLat | null>(null);
   const { mainMap } = useMap();
   const { enqueueSnackbar, closeSnackbar } = useSnackbar();
 
@@ -255,18 +264,7 @@ export default function MainPage() {
     refetchNotifications();
   }, [refetchMembers, refetchTeams, refetchTrackers, refetchNotifications]);
 
-  const onToggleMapNoteCreation = useCallback(() => {
-    setCreatingMarker((value) => {
-      switch (value) {
-        case 'mapNote':
-          return null;
-        case null:
-          return 'mapNote';
-        default:
-          return value;
-      }
-    });
-  }, []);
+  const onToggleMapNoteCreation = useCallback(() => setCreatingMarker(toggleMarker('mapNote')), []);
 
   const onCreateMarker = useCallback(
     (position: LngLat) => {
@@ -274,28 +272,28 @@ export default function MainPage() {
         setMapNoteLngLat(position);
       } else if (creatingMarker === 'tracker') {
         setTrackerLogLngLat(position);
+      } else if (creatingMarker === 'destination') {
+        setDestinationLngLat(position);
       }
     },
     [creatingMarker],
   );
 
-  const onStartTrackerLogCreation = useCallback(() => {
-    setCreatingMarker((value) => {
-      switch (value) {
-        case 'tracker':
-          return null;
-        case null:
-          return 'tracker';
-        default:
-          return value;
-      }
-    });
-  }, []);
+  const onStartDestinationCreation = useCallback(
+    () => setCreatingMarker(toggleMarker('destination')),
+    [],
+  );
+
+  const onStartTrackerLogCreation = useCallback(
+    () => setCreatingMarker(toggleMarker('tracker')),
+    [],
+  );
 
   const onMarkerComplete = useCallback(() => {
     setCreatingMarker(null);
     setMapNoteLngLat(null);
     setTrackerLogLngLat(null);
+    setDestinationLngLat(null);
   }, []);
 
   const onOpenNotifications = useCallback(() => {
@@ -424,16 +422,19 @@ export default function MainPage() {
           <BottomMenu />
         </div>
       </div>
-      {selectedId !== null && !showHistory && !trackerLogLngLat && (
+      {selectedId !== null && !showHistory && !trackerLogLngLat && !destinationLngLat && (
         <StatusCard
           onStartTrackerLogCreation={onStartTrackerLogCreation}
           isCreatingTrackerLog={creatingMarker === 'tracker'}
+          onStartDestinationCreation={onStartDestinationCreation}
+          isCreatingDestination={creatingMarker === 'destination'}
         />
       )}
       {selectedId !== null && showHistory && <HistoryCard />}
 
       <CreateMapNoteDialog position={mapNoteLngLat} onComplete={onMarkerComplete} />
       <CreateTrackerLogDialog position={trackerLogLngLat} onComplete={onMarkerComplete} />
+      <TeamDestinationDialog position={destinationLngLat} onComplete={onMarkerComplete} />
     </div>
   );
 }

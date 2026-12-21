@@ -22,6 +22,7 @@ import type {
   Team,
   TeamNote,
   TeamSafetyLog,
+  TeamTrackerPage,
   Tocht,
   Tracker,
   User,
@@ -257,6 +258,17 @@ export const linkerApi = createApi({
           : []),
       ],
     }),
+    updateTeamTrackerPage: build.mutation<
+      TeamTrackerPage,
+      Partial<TeamTrackerPage> & { teamId: number }
+    >({
+      query: ({ teamId, ...changes }) => ({
+        url: `/teams/${teamId}/tracker-page/`,
+        method: 'PATCH',
+        body: changes,
+      }),
+      invalidatesTags: ['Team'],
+    }),
     getPhoneGpsInfo: build.query<{ label: string }, string>({
       query: (token) => `/phone-gps/?token=${encodeURIComponent(token)}`,
     }),
@@ -368,6 +380,7 @@ export const {
   useCreateTeamNoteMutation,
   useCreateMapNoteMutation,
   useCreatePositionMutation,
+  useUpdateTeamTrackerPageMutation,
   useGetPhoneGpsInfoQuery,
   useCreatePhoneGpsPositionMutation,
   useDeleteTeamNoteMutation,
