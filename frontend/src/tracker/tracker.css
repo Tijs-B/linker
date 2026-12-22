@@ -203,6 +203,20 @@ body {
   color: var(--muted);
 }
 
+/* The line keeps its space when hidden, so the button does not move when sharing starts. */
+.keep-open {
+  visibility: hidden;
+  margin-top: -0.75rem;
+  font-size: 0.85rem;
+  text-align: center;
+  text-shadow:
+    0 0 3px var(--paper),
+    0 0 3px var(--paper);
+}
+.is-active .keep-open {
+  visibility: visible;
+}
+
 .idle {
   font-size: 1.05rem;
   color: var(--muted);

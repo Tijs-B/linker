@@ -5,6 +5,7 @@ import distance from '@turf/distance';
 import logoUrl from '../assets/chirolink-vintage.svg';
 import { useCreatePhoneGpsPositionMutation, useGetPhoneGpsInfoQuery } from '../services/linker';
 import Attribution from './Attribution';
+import { useWakeLock } from './useWakeLock';
 
 const TrackerMap = lazy(() => import('./TrackerMap'));
 const NavigationView = lazy(() => import('./NavigationView'));
@@ -69,6 +70,7 @@ export default function App() {
     setPrevSharingAllowed(sharingAllowed);
     if (!sharingAllowed) setActive(false);
   }
+  useWakeLock(active);
 
   const geoSupported = 'geolocation' in navigator;
   // The navigation map needs the position, also when the team does not share it.
@@ -268,6 +270,7 @@ export default function App() {
           {status}
           {fix && <span className="live-precision">±{fix.coords.accuracy.toFixed(0)} m</span>}
         </p>
+        <p className="keep-open">Houd deze pagina open en je scherm aan.</p>
 
         {error && <div className="banner">{error}</div>}
       </main>

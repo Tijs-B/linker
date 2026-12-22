@@ -145,6 +145,7 @@ export default function NavigationView({
         <footer className="card nav-card">
           <div className="nav-info">
             <p className="status">{status}</p>
+            {active && <p className="nav-hint">Houd deze pagina open en je scherm aan.</p>}
           </div>
           <button
             className="nav-recenter"
