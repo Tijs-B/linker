@@ -107,6 +107,7 @@ class TeamAdmin(admin.ModelAdmin[Team]):
         'last_safety_location',
         'pickup_point',
         'pickup_assigned_at',
+        'bus',
         'checkpoints',
     )
     readonly_fields = ('checkpoints', 'last_safety_location')

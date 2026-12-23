@@ -181,6 +181,14 @@ class Team(models.Model):
         PickupPoint, blank=True, null=True, on_delete=models.SET_NULL, related_name='teams'
     )
     pickup_assigned_at = models.DateTimeField(blank=True, null=True)
+    bus = models.ForeignKey(
+        OrganizationMember,
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='bus_teams',
+        limit_choices_to={'member_type': MemberType.BUS},
+    )
 
     objects = TeamQuerySet.as_manager()
 

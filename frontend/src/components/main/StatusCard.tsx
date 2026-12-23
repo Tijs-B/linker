@@ -74,6 +74,7 @@ import {
 } from '../../utils/time';
 import PersonAvatar from '../PersonAvatar';
 import SafeSelector from '../SafeSelector';
+import BusSelect from '../bus/BusSelect.tsx';
 import PickupPointSelect from '../bus/PickupPointSelect.tsx';
 import SmartphoneLocationPinIcon from '../icons/SmartphoneLocationPinIcon.tsx';
 import MainCard from './MainCard.tsx';
@@ -222,17 +223,27 @@ function TeamRows({ team }: { team: Team }) {
       </TableRow>
     )}
     {canChangeTeam && (
-      <TableRow>
-        <TableCell css={cell}>
-          <Typography variant="body2">Ophaalpunt</Typography>
-        </TableCell>
-        <TableCell css={cell}>
-          <PickupPointSelect
-            value={team.pickup_point}
-            onChange={(pickup_point) => updateTeam({ id: team.id, pickup_point })}
-          />
-        </TableCell>
-      </TableRow>
+      <>
+        <TableRow>
+          <TableCell css={cell}>
+            <Typography variant="body2">Ophaalpunt</Typography>
+          </TableCell>
+          <TableCell css={cell}>
+            <PickupPointSelect
+              value={team.pickup_point}
+              onChange={(pickup_point) => updateTeam({ id: team.id, pickup_point })}
+            />
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell css={cell}>
+            <Typography variant="body2">Bus</Typography>
+          </TableCell>
+          <TableCell css={cell}>
+            <BusSelect value={team.bus} onChange={(bus) => updateTeam({ id: team.id, bus })} />
+          </TableCell>
+        </TableRow>
+      </>
     )}
   </>
 );

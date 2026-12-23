@@ -100,6 +100,7 @@ export interface Team {
   nb_members: number;
   pickup_point: number | null;
   pickup_assigned_at: string | null;
+  bus: number | null;
   code: string;
   fiche: number | null;
   weide: number | null;

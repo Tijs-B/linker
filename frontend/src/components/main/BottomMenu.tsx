@@ -58,15 +58,17 @@ export default function BottomMenu() {
             to="/tracing/"
           />
         )}
-        {isSunday && user?.permissions.includes('board_bus') && (
-          <BottomNavigationAction
-            label="Bus"
-            icon={<DirectionsBusIcon />}
-            value="bus"
-            component={RouterLink}
-            to="/bus/"
-          />
-        )}
+        {isSunday &&
+          (user?.permissions.includes('change_team') ||
+            user?.permissions.includes('board_bus')) && (
+            <BottomNavigationAction
+              label="Bus"
+              icon={<DirectionsBusIcon />}
+              value="bus"
+              component={RouterLink}
+              to="/bus/"
+            />
+          )}
         {user?.is_staff && (
           <BottomNavigationAction
             label="Admin"
