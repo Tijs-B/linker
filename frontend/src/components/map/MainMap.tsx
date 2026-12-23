@@ -3,6 +3,7 @@ import type { LngLat, MapLayerMouseEvent, MapRef } from 'react-map-gl/maplibre';
 import Map, { GeolocateControl, NavigationControl, ScaleControl } from 'react-map-gl/maplibre';
 
 import CallSplitIcon from '@mui/icons-material/CallSplit';
+import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import FlagIcon from '@mui/icons-material/Flag';
 import SatelliteIcon from '@mui/icons-material/Satellite';
@@ -29,6 +30,7 @@ import CustomOverlay from './CustomOverlay.tsx';
 import DestinationLayer from './DestinationLayer.tsx';
 import MapNoteLayer from './MapNoteLayer.tsx';
 import MapPadding from './MapPadding.tsx';
+import PickupPointLayer from './PickupPointLayer.tsx';
 import TrackerHistoryLayer from './TrackerHistoryLayer.tsx';
 import TrackerLayer from './TrackerLayer.tsx';
 
@@ -43,8 +45,10 @@ interface MainMapProps {
   filteredMembers: OrganizationMember[];
   creatingMarker: boolean;
   creatingMapNote: boolean;
+  creatingPickupPoint: boolean;
   onCreateMarker: (position: LngLat) => void;
   onToggleMapNoteCreation: () => void;
+  onTogglePickupPointCreation: () => void;
 }
 
 export default function MainMap({
@@ -52,8 +56,10 @@ export default function MainMap({
   filteredMembers,
   creatingMarker,
   creatingMapNote,
+  creatingPickupPoint,
   onCreateMarker,
   onToggleMapNoteCreation,
+  onTogglePickupPointCreation,
 }: MainMapProps) {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -74,6 +80,7 @@ export default function MainMap({
   const { data: user } = useGetUserQuery();
 
   const canAddMapNote = user ? user.permissions.includes('add_mapnote') : false;
+  const canAddPickupPoint = user ? user.permissions.includes('add_pickuppoint') : false;
   const canViewHeatmap = user ? user.permissions.includes('view_heatmap') : false;
 
   const mapStyle = showHeatmap
@@ -177,7 +184,7 @@ export default function MainMap({
         onMouseLeave={onMouseLeave}
         cursor={creatingMarker ? 'crosshair' : cursor}
         ref={mapRef}
-        interactiveLayerIds={['trackers', 'map-notes']}
+        interactiveLayerIds={['trackers', 'map-notes', 'pickup-points']}
         styleDiffing={false}
         // maxPitch={85}
         // terrain={{source: 'relief', exaggeration: 2}}
@@ -194,6 +201,7 @@ export default function MainMap({
         />
 
         <MapNoteLayer visible={!showHeatmap} />
+        <PickupPointLayer visible={!showHeatmap} />
         <TrackerLayer
           visible={!showHeatmap}
           filteredTeams={filteredTeams}
@@ -239,6 +247,17 @@ export default function MainMap({
               <FlagIcon
                 color={'primary'}
                 sx={{ color: creatingMapNote ? undefined : '#000', marginTop: '2px' }}
+              />
+            </IconButton>
+          </CustomOverlay>
+        )}
+
+        {canAddPickupPoint && (
+          <CustomOverlay>
+            <IconButton onClick={onTogglePickupPointCreation}>
+              <DirectionsBusIcon
+                color={'primary'}
+                sx={{ color: creatingPickupPoint ? undefined : '#000', marginTop: '2px' }}
               />
             </IconButton>
           </CustomOverlay>

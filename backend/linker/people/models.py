@@ -9,7 +9,7 @@ from django.db.models import OuterRef, Q, Subquery
 from enumfields import EnumField
 
 from linker.config.constants import EventDay
-from linker.map.models import Basis, Fiche, ForbiddenArea, Tocht, Weide
+from linker.map.models import Basis, Fiche, ForbiddenArea, PickupPoint, Tocht, Weide
 from linker.people.constants import Direction, MemberType
 from linker.tracing.constants import FICHE_MAX_DISTANCE, GEBIED_MAX_DISTANCE, TOCHT_MAX_DISTANCE, WEIDE_MAX_DISTANCE
 from linker.trackers.models import Position, Tracker
@@ -176,6 +176,10 @@ class Team(models.Model):
     location_sharing_enabled = models.BooleanField(
         default=True, help_text='Het team kan zijn locatie delen via de tracker-pagina'
     )
+    pickup_point = models.ForeignKey(
+        PickupPoint, blank=True, null=True, on_delete=models.SET_NULL, related_name='teams'
+    )
+    pickup_assigned_at = models.DateTimeField(blank=True, null=True)
 
     objects = TeamQuerySet.as_manager()
 

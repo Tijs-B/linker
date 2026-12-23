@@ -105,6 +105,8 @@ class TeamAdmin(admin.ModelAdmin[Team]):
         'tracker',
         'tracker_token',
         'last_safety_location',
+        'pickup_point',
+        'pickup_assigned_at',
         'checkpoints',
     )
     readonly_fields = ('checkpoints', 'last_safety_location')

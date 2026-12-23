@@ -1,4 +1,4 @@
-import { yellow } from '@mui/material/colors';
+import { brown, yellow } from '@mui/material/colors';
 
 import handSvgRaw from '../assets/debug-hand.svg?raw';
 import mapNoteSvgRaw from '../assets/debug-map-note.svg?raw';
@@ -31,6 +31,11 @@ const HAND_OUTLINE_PATH = loadPath(handSvgRaw, 'hand-outline');
 const MAP_NOTE_FLAG_PATH = loadPath(mapNoteSvgRaw, 'map-note-flag');
 const MAP_NOTE_POLE_PATH = loadPath(mapNoteSvgRaw, 'map-note-pole');
 const MAP_NOTE_BORDER_PATH = loadPath(mapNoteSvgRaw, 'map-note-border');
+
+// The DirectionsBus glyph of @mui/icons-material, on a 24x24 grid.
+const BUS_PATH = new Path2D(
+  'M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17m9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5m1.5-6H6V6h12z',
+);
 
 const dDinFontFace = new FontFace('D-DIN Bold', `url(${dDinUrl})`);
 const dDinCondensedFontFace = new FontFace('D-DINCondensed Bold', `url(${dDinCondensedUrl})`);
@@ -70,6 +75,25 @@ function generateMapNoteIcon(
   context.fill(MAP_NOTE_BORDER_PATH);
 
   addToMap('map-note', context.getImageData(0, 0, 33 * 2, 48 * 2));
+}
+
+function generatePickupPointIcon(
+  color: string,
+  context: CanvasRenderingContext2D,
+  addToMap: (name: string, data: ImageData) => void,
+): void {
+  context.clearRect(0, 0, 33 * 2, 48 * 2);
+  context.setTransform(2.5, 0, 0, 2.5, 0, 0);
+
+  context.lineJoin = 'round';
+  context.lineWidth = 2;
+  context.strokeStyle = '#fff';
+  context.stroke(BUS_PATH);
+  context.fillStyle = color;
+  context.fill(BUS_PATH);
+  context.setTransform(2, 0, 0, 2, 0, 0);
+
+  addToMap('pickup-point', context.getImageData(0, 0, 24 * 2.5, 24 * 2.5));
 }
 
 interface TrackerIconSpec {
@@ -207,6 +231,7 @@ export async function generateAllIcons(
   });
 
   generateMapNoteIcon(yellow[400], context, addToMap);
+  generatePickupPointIcon(brown[500], context, addToMap);
   generateOutline(TRACKER_OUTLINE_PATH, 'tracker-outline', '#fff', context, addToMap);
   generateOutline(TRACKER_OUTLINE_PATH, 'tracker-offline-outline', yellow[700], context, addToMap);
   generateOutline(PHONE_OUTLINE_PATH, 'phone-outline', '#fff', context, addToMap);

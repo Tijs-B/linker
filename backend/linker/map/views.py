@@ -3,12 +3,13 @@ from django.db.models.functions import Concat
 from rest_framework import viewsets
 from rest_framework.serializers import BaseSerializer
 
-from .models import Basis, Fiche, ForbiddenArea, MapNote, Tocht, Weide, Zijweg
+from .models import Basis, Fiche, ForbiddenArea, MapNote, PickupPoint, Tocht, Weide, Zijweg
 from .serializers import (
     BasisSerializer,
     FicheSerializer,
     ForbiddenAreaSerializer,
     MapNoteSerializer,
+    PickupPointSerializer,
     TochtSerializer,
     WeideSerializer,
     ZijwegSerializer,
@@ -50,6 +51,11 @@ class MapNoteViewSet(viewsets.ModelViewSet[MapNote]):
 
     def perform_create(self, serializer: BaseSerializer[MapNote]) -> None:
         serializer.save(author=self.request.user)
+
+
+class PickupPointViewSet(viewsets.ModelViewSet[PickupPoint]):
+    queryset = PickupPoint.objects.order_by('name')
+    serializer_class = PickupPointSerializer
 
 
 class BasisViewSet(viewsets.ReadOnlyModelViewSet[Basis]):

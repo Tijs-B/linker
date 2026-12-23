@@ -11,6 +11,7 @@ from linker.map.views import (
     FicheViewSet,
     ForbiddenAreaViewSet,
     MapNoteViewSet,
+    PickupPointViewSet,
     TochtViewSet,
     WeideViewSet,
     ZijwegViewSet,
@@ -39,6 +40,7 @@ router.register('fiches', FicheViewSet)
 router.register('weides', WeideViewSet)
 router.register('zijwegen', ZijwegViewSet)
 router.register('map-notes', MapNoteViewSet)
+router.register('pickup-points', PickupPointViewSet)
 router.register('basis', BasisViewSet)
 router.register('forbidden-areas', ForbiddenAreaViewSet)
 

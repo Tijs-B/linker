@@ -18,6 +18,7 @@ import type {
   Notification,
   OrganizationMember,
   PhoneGpsInfo,
+  PickupPoint,
   Position,
   Stats,
   Team,
@@ -40,6 +41,7 @@ const checkpointLogAdapter = createEntityAdapter<CheckpointLog>();
 const mapNoteAdapter = createEntityAdapter<MapNote>();
 const weidesAdapter = createEntityAdapter<Weide>();
 const forbiddenAreasAdapter = createEntityAdapter<ForbiddenArea>();
+const pickupPointAdapter = createEntityAdapter<PickupPoint>();
 
 export const linkerApi = createApi({
   reducerPath: 'linkerApi',
@@ -58,7 +60,15 @@ export const linkerApi = createApi({
   refetchOnFocus: true,
   refetchOnReconnect: true,
   refetchOnMountOrArgChange: 30,
-  tagTypes: ['Team', 'OrganizationMember', 'MapNote', 'Tracker', 'Positions', 'Notifications'],
+  tagTypes: [
+    'Team',
+    'OrganizationMember',
+    'MapNote',
+    'Tracker',
+    'Positions',
+    'Notifications',
+    'PickupPoint',
+  ],
   endpoints: (build) => ({
     getTrackers: build.query<EntityState<Tracker, number>, void>({
       query: () => '/trackers/',
@@ -122,6 +132,13 @@ export const linkerApi = createApi({
       transformResponse(response: Weide[]) {
         return weidesAdapter.addMany(weidesAdapter.getInitialState(), response);
       },
+    }),
+    getPickupPoints: build.query<EntityState<PickupPoint, number>, void>({
+      query: () => '/pickup-points/',
+      transformResponse(response: PickupPoint[]) {
+        return pickupPointAdapter.addMany(pickupPointAdapter.getInitialState(), response);
+      },
+      providesTags: ['PickupPoint'],
     }),
     getTeamPositions: build.query<Position[], number>({
       query: (id) => `/teams/${id}/positions/`,
@@ -238,6 +255,14 @@ export const linkerApi = createApi({
       }),
       invalidatesTags: ['MapNote'],
     }),
+    createPickupPoint: build.mutation<PickupPoint, Pick<PickupPoint, 'name' | 'point'>>({
+      query: (pickupPoint) => ({
+        url: '/pickup-points/',
+        method: 'POST',
+        body: pickupPoint,
+      }),
+      invalidatesTags: ['PickupPoint'],
+    }),
     createPosition: build.mutation<
       Position,
       Pick<Position, 'point' | 'timestamp' | 'organization_member' | 'team'>
@@ -295,6 +320,13 @@ export const linkerApi = createApi({
         method: 'DELETE',
       }),
       invalidatesTags: ['MapNote'],
+    }),
+    deletePickupPoint: build.mutation<void, number>({
+      query: (id) => ({
+        url: `/pickup-points/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['PickupPoint', 'Team'],
     }),
     updateContactPerson: build.mutation<
       ContactPerson,
@@ -370,6 +402,7 @@ export const {
   useGetOrganizationMemberTrackQuery,
   useGetBasisQuery,
   useGetWeidesQuery,
+  useGetPickupPointsQuery,
   useGetStatsQuery,
   useGetForbiddenAreasQuery,
   useGetUserQuery,
@@ -380,12 +413,14 @@ export const {
   useLogoutUserMutation,
   useCreateTeamNoteMutation,
   useCreateMapNoteMutation,
+  useCreatePickupPointMutation,
   useCreatePositionMutation,
   useUpdateTeamTrackerPageMutation,
   useGetPhoneGpsInfoQuery,
   useCreatePhoneGpsPositionMutation,
   useDeleteTeamNoteMutation,
   useDeleteMapNoteMutation,
+  useDeletePickupPointMutation,
   useUpdateMapNoteMutation,
   useUpdateTeamMutation,
   useBoardBusMutation,

@@ -48,6 +48,7 @@ import {
   useGetStatsQuery,
   useGetUserQuery,
   useUpdateTeamTrackerPageMutation,
+  useUpdateTeamMutation,
 } from '../../services/linker.ts';
 import { PositionSource, type Team } from '../../services/types.ts';
 import {
@@ -73,6 +74,7 @@ import {
 } from '../../utils/time';
 import PersonAvatar from '../PersonAvatar';
 import SafeSelector from '../SafeSelector';
+import PickupPointSelect from '../bus/PickupPointSelect.tsx';
 import SmartphoneLocationPinIcon from '../icons/SmartphoneLocationPinIcon.tsx';
 import MainCard from './MainCard.tsx';
 
@@ -120,6 +122,7 @@ function TeamRows({ team }: { team: Team }) {
   const { data: checkpointLogs } = useGetCheckpointLogsQuery();
   const { data: fiches } = useGetFichesQuery();
   const { data: user } = useGetUserQuery();
+  const updateTeam = useUpdateTeamMutation()[0];
   const { data: stats } = useGetStatsQuery(undefined, {
     skip: !user || !user.permissions.includes('view_stats'),
   });
@@ -132,93 +135,107 @@ function TeamRows({ team }: { team: Team }) {
   const canViewTeamDetails = Boolean(user && user.permissions.includes('view_team_details'));
   const teamEta = useTeamEtas()?.[team.id];
   const canManageTrackerPage = Boolean(user && user.permissions.includes('manage_tracker_page'));
+  const canChangeTeam = Boolean(user && user.permissions.includes('change_team'));
 
   return (
-    <>
-      {canManageTrackerPage && (
-        <TableRow>
-          <TableCell css={cell}>
-            <Typography variant="body2">Tracker-pagina</Typography>
-          </TableCell>
-          <TableCell css={cell}>
-            <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-              <SharingChip team={team} />
-              {team.destination && (
-                <Chip
-                  size="small"
-                  icon={<NearMeIcon />}
-                  label={team.destination_message || 'Bestemming'}
-                  title={team.destination_message || undefined}
-                  onDelete={() => updateTeamTrackerPage({ teamId: team.id, destination: null })}
-                  sx={{
-                    maxWidth: 200,
-                    bgcolor: deepPurple[50],
-                    color: deepPurple[900],
-                    '& .MuiChip-icon': { color: deepPurple[500] },
-                  }}
-                />
-              )}
-            </Stack>
-          </TableCell>
-        </TableRow>
-      )}
-      {canViewTeamDetails && (
-        <TableRow>
-          <TableCell css={cell}>
-            <Typography variant="body2">Laatste fiche</Typography>
-          </TableCell>
-          <TableCell css={cell}>
-            <Typography variant="body2" color="textSecondary">
-              {lastCheckpointLog && fiche
-                ? `${fiche.display_name} (${formatDateTimeShorter(lastCheckpointLog.arrived)})`
-                : '-'}
-            </Typography>
-          </TableCell>
-        </TableRow>
-      )}
-      {canViewStats && (
-        <TableRow>
-          <TableCell css={cell}>
-            <Typography variant="body2">Snelheid</Typography>
-          </TableCell>
-          <TableCell css={cell}>
-            <Typography variant="body2" color="textSecondary">
-              {teamStats && teamStats.avgPartialTochtDeviation
-                ? secondsToHoursMinutes(teamStats.avgPartialTochtDeviation)
-                : '-'}
-            </Typography>
-          </TableCell>
-        </TableRow>
-      )}
-      {teamEta && (
-        <TableRow>
-          <TableCell css={cell}>
-            <Typography variant="body2">Verwacht op {teamEta.weide.name}</Typography>
-          </TableCell>
-          <TableCell css={cell}>
-            <Typography
-              variant="body2"
-              color={teamEta.late ? 'warning' : 'textSecondary'}
-              sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
-            >
-              {teamEta.late && <RunningWithErrorsIcon fontSize="small" />}
-              {teamEta.eta.tz('Europe/Brussels').format('HH:mm')}
-            </Typography>
-          </TableCell>
-        </TableRow>
-      )}
-      {canViewTeamDetails && (
-        <TableRow>
-          <TableCell css={cell}>
-            <Typography variant="body2">Safe</Typography>
-          </TableCell>
-          <TableCell css={cell}>
-            <SafeSelector team={team} />
-          </TableCell>
-        </TableRow>
-      )}
-    </>
-  );
+  <>
+    {canManageTrackerPage && (
+      <TableRow>
+        <TableCell css={cell}>
+          <Typography variant="body2">Tracker-pagina</Typography>
+        </TableCell>
+        <TableCell css={cell}>
+          <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+            <SharingChip team={team} />
+            {team.destination && (
+              <Chip
+                size="small"
+                icon={<NearMeIcon />}
+                label={team.destination_message || 'Bestemming'}
+                title={team.destination_message || undefined}
+                onDelete={() => updateTeamTrackerPage({ teamId: team.id, destination: null })}
+                sx={{
+                  maxWidth: 200,
+                  bgcolor: deepPurple[50],
+                  color: deepPurple[900],
+                  '& .MuiChip-icon': { color: deepPurple[500] },
+                }}
+              />
+            )}
+          </Stack>
+        </TableCell>
+      </TableRow>
+    )}
+    {canViewTeamDetails && (
+      <TableRow>
+        <TableCell css={cell}>
+          <Typography variant="body2">Laatste fiche</Typography>
+        </TableCell>
+        <TableCell css={cell}>
+          <Typography variant="body2" color="textSecondary">
+            {lastCheckpointLog && fiche
+              ? `${fiche.display_name} (${formatDateTimeShorter(lastCheckpointLog.arrived)})`
+              : '-'}
+          </Typography>
+        </TableCell>
+      </TableRow>
+    )}
+    {canViewStats && (
+      <TableRow>
+        <TableCell css={cell}>
+          <Typography variant="body2">Snelheid</Typography>
+        </TableCell>
+        <TableCell css={cell}>
+          <Typography variant="body2" color="textSecondary">
+            {teamStats && teamStats.avgPartialTochtDeviation
+              ? secondsToHoursMinutes(teamStats.avgPartialTochtDeviation)
+              : '-'}
+          </Typography>
+        </TableCell>
+      </TableRow>
+    )}
+    {teamEta && (
+      <TableRow>
+        <TableCell css={cell}>
+          <Typography variant="body2">Verwacht op {teamEta.weide.name}</Typography>
+        </TableCell>
+        <TableCell css={cell}>
+          <Typography
+            variant="body2"
+            color={teamEta.late ? 'warning' : 'textSecondary'}
+            sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+          >
+            {teamEta.late && <RunningWithErrorsIcon fontSize="small" />}
+            {teamEta.eta.tz('Europe/Brussels').format('HH:mm')}
+          </Typography>
+        </TableCell>
+      </TableRow>
+    )}
+    {canViewTeamDetails && (
+      <TableRow>
+        <TableCell css={cell}>
+          <Typography variant="body2">Safe</Typography>
+        </TableCell>
+        <TableCell css={cell}>
+          <SafeSelector team={team} />
+        </TableCell>
+      </TableRow>
+    )}
+    {canChangeTeam && (
+      <TableRow>
+        <TableCell css={cell}>
+          <Typography variant="body2">Ophaalpunt</Typography>
+        </TableCell>
+        <TableCell css={cell}>
+          <PickupPointSelect
+            value={team.pickup_point}
+            onChange={(pickup_point) => updateTeam({ id: team.id, pickup_point })}
+          />
+        </TableCell>
+      </TableRow>
+    )}
+  </>
+);
 }
 
 function TeamCallButton({ team, warning }: { team: Team; warning: boolean }) {

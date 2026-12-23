@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Basis, Fiche, ForbiddenArea, MapNote, Tocht, Weide, Zijweg
+from .models import Basis, Fiche, ForbiddenArea, MapNote, PickupPoint, Tocht, Weide, Zijweg
 
 
 class TochtSerializer(serializers.ModelSerializer[Tocht]):
@@ -40,6 +40,13 @@ class MapNoteSerializer(serializers.ModelSerializer[MapNote]):
         model = MapNote
         fields = ['id', 'created', 'updated', 'content', 'point', 'author']
         read_only_fields = ['created', 'updated', 'author']
+
+
+class PickupPointSerializer(serializers.ModelSerializer[PickupPoint]):
+    class Meta:
+        model = PickupPoint
+        fields = ['id', 'name', 'point', 'created']
+        read_only_fields = ['created']
 
 
 class BasisSerializer(serializers.ModelSerializer[Basis]):

@@ -133,12 +133,15 @@ class BasicTeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, s
             'last_position_timestamp',
             'last_position_source',
             'nb_members',
+            'pickup_point',
+            'pickup_assigned_at',
             'is_online',
             'tracker_url',
             'destination',
             'destination_message',
             'location_sharing_enabled',
         ]
+        read_only_fields = ['pickup_assigned_at']
 
 
 class TeamWithNumberSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serializers.ModelSerializer[Team]):  # type: ignore[misc]
@@ -192,12 +195,15 @@ class TeamWithNumberSerializer(LocationSerializerMixin, EnumSupportSerializerMix
             'last_position_timestamp',
             'last_position_source',
             'nb_members',
+            'pickup_point',
+            'pickup_assigned_at',
             'is_online',
             'tracker_url',
             'destination',
             'destination_message',
             'location_sharing_enabled',
         ]
+        read_only_fields = ['pickup_assigned_at']
 
 
 class TeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serializers.ModelSerializer[Team]):  # type: ignore[misc]
@@ -247,6 +253,8 @@ class TeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serial
             'last_position_timestamp',
             'last_position_source',
             'nb_members',
+            'pickup_point',
+            'pickup_assigned_at',
             'is_online',
             'tracker_url',
             'destination',
@@ -256,6 +264,7 @@ class TeamSerializer(LocationSerializerMixin, EnumSupportSerializerMixin, serial
         read_only_fields = [
             'last_safety_location_updated_at',
             'last_safety_location_updated_by',
+            'pickup_assigned_at',
             'destination',
             'destination_message',
             'location_sharing_enabled',

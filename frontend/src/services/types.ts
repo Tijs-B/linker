@@ -96,6 +96,8 @@ export interface Team {
   last_safety_location_updated_at: string | null;
   last_safety_location_updated_by: string | null;
   nb_members: number;
+  pickup_point: number | null;
+  pickup_assigned_at: string | null;
   code: string;
   fiche: number | null;
   weide: number | null;
@@ -178,6 +180,13 @@ export interface MapNote {
   content: string;
   point: Point;
   author: string | null;
+}
+
+export interface PickupPoint {
+  id: number;
+  name: string;
+  point: Point;
+  created: string;
 }
 
 export interface Basis {

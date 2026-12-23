@@ -12,6 +12,7 @@ import { useSnackbar } from 'notistack';
 
 import BottomMenu from '../components/main/BottomMenu';
 import CreateMapNoteDialog from '../components/main/CreateMapNoteDialog.tsx';
+import CreatePickupPointDialog from '../components/main/CreatePickupPointDialog.tsx';
 import CreateTrackerLogDialog from '../components/main/CreateTrackerLogDialog.tsx';
 import HistoryCard from '../components/main/HistoryCard';
 import MainToolbar from '../components/main/MainToolbar';
@@ -48,8 +49,11 @@ export default function MainPage() {
   const [listOpen, setListOpen] = useState(desktop);
   const [showNotifications, setShowNotifications] = useState(false);
   const networkErrorNotificationId = useRef<SnackbarKey | null>(null);
-  const [creatingMarker, setCreatingMarker] = useState<MarkerKind | null>(null);
+  const [creatingMarker, setCreatingMarker] = useState<
+    MarkerKind | 'pickupPoint' | null
+  >(null);
   const [mapNoteLngLat, setMapNoteLngLat] = useState<LngLat | null>(null);
+  const [pickupPointLngLat, setPickupPointLngLat] = useState<LngLat | null>(null);
   const [trackerLogLngLat, setTrackerLogLngLat] = useState<LngLat | null>(null);
   const [destinationLngLat, setDestinationLngLat] = useState<LngLat | null>(null);
   const { mainMap } = useMap();
@@ -266,10 +270,16 @@ export default function MainPage() {
 
   const onToggleMapNoteCreation = useCallback(() => setCreatingMarker(toggleMarker('mapNote')), []);
 
+  const onTogglePickupPointCreation = useCallback(() => {
+    setCreatingMarker((value) => (value === 'pickupPoint' ? null : (value ?? 'pickupPoint')));
+  }, []);
+
   const onCreateMarker = useCallback(
     (position: LngLat) => {
       if (creatingMarker === 'mapNote') {
         setMapNoteLngLat(position);
+      } else if (creatingMarker === 'pickupPoint') {
+        setPickupPointLngLat(position);
       } else if (creatingMarker === 'tracker') {
         setTrackerLogLngLat(position);
       } else if (creatingMarker === 'destination') {
@@ -292,6 +302,7 @@ export default function MainPage() {
   const onMarkerComplete = useCallback(() => {
     setCreatingMarker(null);
     setMapNoteLngLat(null);
+    setPickupPointLngLat(null);
     setTrackerLogLngLat(null);
     setDestinationLngLat(null);
   }, []);
@@ -376,8 +387,10 @@ export default function MainPage() {
           filteredTeams={filteredTeams}
           filteredMembers={filteredMembers}
           creatingMapNote={creatingMarker === 'mapNote'}
+          creatingPickupPoint={creatingMarker === 'pickupPoint'}
           creatingMarker={creatingMarker !== null}
           onToggleMapNoteCreation={onToggleMapNoteCreation}
+          onTogglePickupPointCreation={onTogglePickupPointCreation}
           onCreateMarker={onCreateMarker}
         />
       )}
@@ -404,8 +417,10 @@ export default function MainPage() {
                 filteredTeams={filteredTeams}
                 filteredMembers={filteredMembers}
                 creatingMapNote={creatingMarker === 'mapNote'}
+                creatingPickupPoint={creatingMarker === 'pickupPoint'}
                 creatingMarker={creatingMarker !== null}
                 onToggleMapNoteCreation={onToggleMapNoteCreation}
+                onTogglePickupPointCreation={onTogglePickupPointCreation}
                 onCreateMarker={onCreateMarker}
               />
             </div>
@@ -433,6 +448,7 @@ export default function MainPage() {
       {selectedId !== null && showHistory && <HistoryCard />}
 
       <CreateMapNoteDialog position={mapNoteLngLat} onComplete={onMarkerComplete} />
+      <CreatePickupPointDialog position={pickupPointLngLat} onComplete={onMarkerComplete} />
       <CreateTrackerLogDialog position={trackerLogLngLat} onComplete={onMarkerComplete} />
       <TeamDestinationDialog position={destinationLngLat} onComplete={onMarkerComplete} />
     </div>

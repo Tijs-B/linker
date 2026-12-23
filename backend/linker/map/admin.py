@@ -1,9 +1,10 @@
 from django.contrib.gis import admin
 
-from .models import Basis, Fiche, ForbiddenArea, MapNote, Tocht, Weide, Zijweg
+from .models import Basis, Fiche, ForbiddenArea, MapNote, PickupPoint, Tocht, Weide, Zijweg
 
 admin.site.register(Zijweg, admin.GISModelAdmin)
 admin.site.register(Basis, admin.GISModelAdmin)
+admin.site.register(PickupPoint, admin.GISModelAdmin)
 
 
 @admin.register(Tocht)

@@ -71,6 +71,15 @@ class MapNote(models.Model):
         return self.content
 
 
+class PickupPoint(models.Model):
+    name = models.CharField(max_length=100)
+    point = models.PointField()
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class ForbiddenArea(models.Model):
     description = models.TextField(blank=True)
     area = models.MultiPolygonField()

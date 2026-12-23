@@ -7,6 +7,7 @@ from django.contrib.gis.measure import D
 from django.db.models import Count, Prefetch
 from django.db.models.query import QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.utils.timezone import now
 from django.views import View
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -98,7 +99,13 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
 
     def perform_update(self, serializer: BaseSerializer[Team]) -> None:
         location = serializer.validated_data.pop('last_safety_location', None)
-        team = serializer.save()
+        assert serializer.instance is not None
+        extra = {}
+        if 'pickup_point' in serializer.validated_data:
+            pickup_point = serializer.validated_data['pickup_point']
+            if pickup_point != serializer.instance.pickup_point:
+                extra['pickup_assigned_at'] = now() if pickup_point else None
+        team = serializer.save(**extra)
         if location is not None:
             user = self.request.user
             assert isinstance(user, User)
