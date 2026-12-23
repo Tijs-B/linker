@@ -179,6 +179,7 @@ class Team(models.Model):
             ('view_all_teams', 'Can view all teams'),
             ('view_team_details', 'Can view team details'),
             ('view_team_number', 'Can view team number'),
+            ('board_bus', 'Can mark a team as on the bus'),
         ]
 
     def __str__(self) -> str:

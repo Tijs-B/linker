@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 
 import App from './App';
+import BusPage from './pages/BusPage';
 import LoginPage from './pages/LoginPage';
 import MainPage from './pages/MainPage';
 import TeamPage from './pages/TeamPage';
@@ -13,6 +14,7 @@ export default function Navigation() {
         <Route index element={<MainPage />} />
         <Route path="team/:teamId" element={<TeamPage />} />
         <Route path="tracing" element={<TracingPage />} />
+        <Route path="bus" element={<BusPage />} />
         <Route path="login" element={<LoginPage />} />
       </Route>
     </Routes>

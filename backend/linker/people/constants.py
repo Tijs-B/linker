@@ -1,5 +1,7 @@
 from enum import Enum
 
+BUS_LOCATION = 'Bus'
+
 
 class Direction(Enum):
     RED = 'R'

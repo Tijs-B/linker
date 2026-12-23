@@ -300,6 +300,20 @@ export const linkerApi = createApi({
       }),
       invalidatesTags: ['Team'],
     }),
+    boardBus: build.mutation<void, number>({
+      query: (id) => ({
+        url: `/teams/${id}/board-bus/`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_result, _error, id) => ['Team', { type: 'Team', id: `safety-${id}` }],
+    }),
+    unboardBus: build.mutation<void, number>({
+      query: (id) => ({
+        url: `/teams/${id}/unboard-bus/`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_result, _error, id) => ['Team', { type: 'Team', id: `safety-${id}` }],
+    }),
     updateMapNote: build.mutation<MapNote, Partial<MapNote> & Pick<MapNote, 'id'>>({
       query: (mapNote) => ({
         url: `/map-notes/${mapNote.id}/`,
@@ -358,6 +372,8 @@ export const {
   useDeleteMapNoteMutation,
   useUpdateMapNoteMutation,
   useUpdateTeamMutation,
+  useBoardBusMutation,
+  useUnboardBusMutation,
   useUpdateContactPersonMutation,
   useMarkNotificationAsReadMutation,
   useMarkAllNotificationsAsReadMutation,

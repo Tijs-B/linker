@@ -11,6 +11,7 @@ from django.views import View
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer, Serializer
 
@@ -20,7 +21,9 @@ from linker.tracing.constants import GEBIED_MAX_DISTANCE
 from linker.trackers.models import Position
 from linker.trackers.permissions import CanViewPositions
 
+from .constants import BUS_LOCATION
 from .models import ContactPerson, LoginToken, OrganizationMember, Team, TeamNote
+from .permissions import CanBoardBus
 from .serializers import (
     BasicTeamSerializer,
     ContactPersonSerializer,
@@ -117,6 +120,26 @@ class TeamViewSet(viewsets.ModelViewSet[Team]):
     def safety_logs(self, request: HttpRequest, pk: int | None = None) -> Response:
         logs = self.get_object().team_safety_logs.select_related('created_by').order_by('created')
         return Response(TeamSafetyLogSerializer(logs, many=True).data)
+
+    @action(detail=True, methods=['post'], url_path='board-bus', permission_classes=(IsAuthenticated, CanBoardBus))
+    def board_bus(self, request: Request, pk: int | None = None) -> Response:
+        user = request.user
+        assert isinstance(user, User)
+        self.get_object().team_safety_logs.create(created_by=user, location=BUS_LOCATION)
+        return Response(status=204)
+
+    @action(detail=True, methods=['post'], url_path='unboard-bus', permission_classes=(IsAuthenticated, CanBoardBus))
+    def unboard_bus(self, request: Request, pk: int | None = None) -> Response:
+        user = request.user
+        assert isinstance(user, User)
+        team = self.get_object()
+        logs = team.team_safety_logs.order_by('-created')
+        latest = logs.first()
+        if latest is None or latest.location.strip().lower() != BUS_LOCATION.lower():
+            return Response({'detail': 'Dit team zit niet op de bus.'}, status=400)
+        previous = logs.exclude(location__iexact=BUS_LOCATION).first()
+        team.team_safety_logs.create(created_by=user, location=previous.location if previous else '')
+        return Response(status=204)
 
 
 class OrganizationMemberViewSet(viewsets.ReadOnlyModelViewSet[OrganizationMember]):

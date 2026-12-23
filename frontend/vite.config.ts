@@ -50,7 +50,13 @@ export default defineConfig(({ mode }) => {
           overrideManifestIcons: true,
         },
         workbox: {
-          navigateFallbackAllowlist: [/^\/$/, /^\/team\/\d+\/?$/, /^\/login\/?$/, /^\/tracing\/?$/],
+          navigateFallbackAllowlist: [
+            /^\/$/,
+            /^\/team\/\d+\/?$/,
+            /^\/login\/?$/,
+            /^\/tracing\/?$/,
+            /^\/bus\/?$/,
+          ],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           runtimeCaching: [
             {
