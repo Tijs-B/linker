@@ -4,12 +4,12 @@
   "sources": {
     "openmaptiles": {
       "type": "vector",
-      "url": "/tiles/openmaptiles,outdoor",
+      "url": "/openmaptiles,outdoor",
       "encoding": "mlt"
     }
   },
   "sprite": "https://openmaptiles.github.io/dark-matter-gl-style/sprite",
-  "glyphs": "/tiles/font/{fontstack}/{range}",
+  "glyphs": "/font/{fontstack}/{range}",
   "layers": [
     {
       "id": "background",

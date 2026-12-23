@@ -13,10 +13,11 @@
     },
     "openmaptiles": {
       "type": "vector",
-      "url": "/tiles/openmaptiles,outdoor"
+      "url": "/openmaptiles,outdoor",
+      "encoding": "mlt"
     }
   },
-  "glyphs": "/tiles/font/{fontstack}/{range}",
+  "glyphs": "/font/{fontstack}/{range}",
   "layers": [
     { "id": "satellite", "type": "raster", "source": "esri_satellite" },
     {

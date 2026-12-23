@@ -80,7 +80,7 @@ services:
   #     - "8061:8061"
 
   tiles:
-    image: ghcr.io/maplibre/martin
+    image: ghcr.io/maplibre/martin:2.1.0
     volumes:
       - ./map_data:/map_data:ro
     command: '--config /map_data/martin.yaml --webui enable-for-all'
