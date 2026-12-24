@@ -150,7 +150,7 @@ const TrackerRow = ({
             />
           )}
           {showTrackerPage && 'destination' in item && item.destination && (
-            <Tooltip title="Bestemming ingesteld">
+            <Tooltip title="Tracker-bestemming ingesteld">
               <NearMeIcon fontSize="small" sx={{ mr: 1, color: deepPurple[500] }} />
             </Tooltip>
           )}

@@ -328,8 +328,8 @@ function MoreActionsMenu({
               {isCreatingDestination
                 ? 'Bestemming kiezen stoppen'
                 : managedTeam.destination
-                  ? 'Bestemming wijzigen'
-                  : 'Bestemming instellen'}
+                  ? 'Bestemming trackerpagina wijzigen'
+                  : 'Bestemming trackerpagina instellen'}
             </ListItemText>
           </MenuItem>
         )}
@@ -338,7 +338,7 @@ function MoreActionsMenu({
             <ListItemIcon>
               <NearMeDisabledIcon />
             </ListItemIcon>
-            <ListItemText>Bestemming verwijderen</ListItemText>
+            <ListItemText>Bestemming trackerpagina verwijderen</ListItemText>
           </MenuItem>
         )}
         {managedTeam && (

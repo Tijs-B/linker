@@ -57,7 +57,9 @@ export default function TeamDestinationDialog({
       fullWidth
       disableRestoreFocus
     >
-      <DialogTitle>Bestemming instellen</DialogTitle>
+      <DialogTitle>
+        {selectedTeam.destination ? 'Tracker-bestemming wijzigen' : 'Tracker-bestemming instellen'}
+      </DialogTitle>
       <DialogContent>
         <DialogContentText>
           {selectedTeam.name} ziet op de tracker-pagina een kaart met de weg naar dit punt.
